@@ -13,15 +13,6 @@ ShellRoot {
     property string powerMode: "eco"
     property string clockText: Qt.formatDateTime(new Date(), "hh:mm")
     property bool powerMenuOpen: false
-    property bool barVisible: false
-
-    IpcHandler {
-        target: "bar"
-        function toggle(): void {
-            root.barVisible = !root.barVisible
-            if (!root.barVisible) root.powerMenuOpen = false
-        }
-    }
 
     Timer {
         interval: 2000
@@ -86,24 +77,22 @@ ShellRoot {
 
     PanelWindow {
         id: bar
-        visible: root.barVisible
-        exclusionMode: ExclusionMode.Ignore
         anchors {
             top: true
             left: true
             right: true
         }
         margins {
-            top: 7
+            top: 5
             left: 610
             right: 610
         }
-        implicitHeight: 32
+        implicitHeight: 26
         color: "transparent"
 
         Rectangle {
             anchors.fill: parent
-            radius: 14
+            radius: 12
             color: "#f5060608"
             border.width: 1
             border.color: "#2e2e34"
