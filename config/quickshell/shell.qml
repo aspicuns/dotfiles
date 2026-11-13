@@ -11,6 +11,7 @@ ShellRoot {
     property int volLevel: 0
     property bool volMuted: false
     property int batLevel: 100
+    property bool batCharging: false
     property string powerMode: "eco"
     property string clockText: Qt.formatDateTime(new Date(), "hh:mm")
     property bool powerMenuOpen: false
@@ -59,14 +60,15 @@ ShellRoot {
 
     Process {
         id: batProc
-        command: ["sh", "-c", "cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1"]
+        command: ["sh", "-c", "printf '%s %s\\n' \"$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1)\" \"$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1)\""]
         stdout: SplitParser {
             onRead: data => {
-                const b = parseInt(data.trim())
-                if (!isNaN(b)) {
-                    root.batLevel = b
-                    batCanvas.requestPaint()
-                }
+                const parts = data.trim().split(" ")
+                const b = parseInt(parts[0])
+                if (!isNaN(b)) root.batLevel = b
+                root.batCharging = (parts.length >= 2 && parts[1] === "Charging")
+                batCanvas.requestPaint()
+                boltCanvas.requestPaint()
             }
         }
     }
@@ -325,6 +327,28 @@ ShellRoot {
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 12
                             color: "#e0def4"
+                        }
+
+                        Canvas {
+                            id: boltCanvas
+                            visible: root.batCharging
+                            width: 8
+                            height: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            onPaint: {
+                                const ctx = getContext("2d")
+                                ctx.clearRect(0, 0, width, height)
+                                ctx.fillStyle = "#e0def4"
+                                ctx.beginPath()
+                                ctx.moveTo(5.0, 0.5)
+                                ctx.lineTo(1.0, 6.8)
+                                ctx.lineTo(4.0, 6.8)
+                                ctx.lineTo(3.0, 11.5)
+                                ctx.lineTo(7.2, 5.2)
+                                ctx.lineTo(4.2, 5.2)
+                                ctx.closePath()
+                                ctx.fill()
+                            }
                         }
                     }
 
