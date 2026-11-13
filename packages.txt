@@ -41,6 +41,7 @@ papirus-icon-theme
 paru-bin
 pipewire-alsa
 pipewire-pulse
+playerctl
 poppler-glib
 power-profiles-daemon
 rofi
@@ -53,6 +54,7 @@ thunar-volman
 timeshift
 ttf-jetbrains-mono-nerd
 tumbler
+udiskie
 unzip
 usbmuxd
 wireplumber

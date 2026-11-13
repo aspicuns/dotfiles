@@ -48,6 +48,7 @@ local menu        = "rofi -show drun"
 
 hl.on("hyprland.start", function ()
   hl.exec_cmd("mako")
+  hl.exec_cmd("udiskie --no-tray")
 end)
 
 
@@ -316,6 +317,10 @@ hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = tr
 hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
+
+-- Screenshots via grim + slurp + wl-copy
+hl.bind("Print", hl.dsp.exec_cmd([[sh -c 'geom=$(slurp) || exit 0; dir=~/Pictures/Screenshots; mkdir -p "$dir"; f="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"; grim -g "$geom" "$f" && wl-copy < "$f" && notify-send "Screenshot" "Saved & copied"']]))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd([[sh -c 'dir=~/Pictures/Screenshots; mkdir -p "$dir"; f="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"; grim "$f" && wl-copy < "$f" && notify-send "Screenshot" "Full screen saved & copied"']]))
 
 
 --------------------------------
