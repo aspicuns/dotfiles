@@ -41,6 +41,7 @@ end)
 -------------------------------
 ---- ENVIRONMENT VARIABLES ----
 -------------------------------
+hl.env("SHELL", "/bin/zsh")
 hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
@@ -115,7 +116,7 @@ hl.curve("snappy", { type = "bezier", points = { {0.05, 0.9}, {0.1, 1.05} } })
 hl.animation({ leaf = "windows",    enabled = true, speed = 3, bezier = "snappy" })
 hl.animation({ leaf = "fade",       enabled = true, speed = 3, bezier = "default" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = 3, bezier = "snappy" })
-hl.animation({ leaf = "zoomFactor", enabled = true, speed = 7, bezier = "snappy" })
+hl.animation({ leaf = "zoomFactor", enabled = true, speed = 4, bezier = "snappy" })
 
 ---------------
 ---- INPUT ----
