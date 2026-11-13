@@ -129,9 +129,8 @@ ShellRoot {
                         Item {
                             required property var modelData
                             visible: modelData.id > 0
-                            width: wsText.implicitWidth + 8
+                            width: Math.max(18, wsText.implicitWidth + 10)
                             height: 24
-                            anchors.verticalCenter: parent.verticalCenter
 
                             Text {
                                 id: wsText
@@ -146,10 +145,7 @@ ShellRoot {
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    actionProc.command = ["hyprctl", "dispatch", "workspace", String(modelData.id)]
-                                    actionProc.running = true
-                                }
+                                onClicked: Quickshell.execDetached(["hyprctl", "dispatch", "workspace", String(modelData.id)])
                             }
                         }
                     }
