@@ -251,7 +251,7 @@ if floatFile then
             cls = cls:gsub("%s+$", "")
             hl.window_rule({
                 name   = "float-" .. cls:gsub("[^%w_-]", "_"),
-                match  = { class = cls, fullscreen = false },
+                match  = { class = cls },
                 float  = true,
                 size   = "(monitor_w*0.7) (monitor_h*0.7)",
                 center = true,
