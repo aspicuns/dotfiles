@@ -1,0 +1,38 @@
+[font]
+normal = { family = "JetBrainsMono Nerd Font", style = "Regular" }
+bold = { family = "JetBrainsMono Nerd Font", style = "Bold" }
+italic = { family = "JetBrainsMono Nerd Font", style = "Italic" }
+size = 10.5
+
+[window]
+padding = { x = 12, y = 12 }
+opacity = 0.88
+decorations = "none"
+
+[colors.primary]
+background = "#141417"
+foreground = "#e0def4"
+
+[colors.cursor]
+text = "#141417"
+cursor = "#f6c177"
+
+[colors.normal]
+black   = "#26233a"
+red     = "#eb6f92"
+green   = "#9ccfd8"
+yellow  = "#f6c177"
+blue    = "#31748f"
+magenta = "#c4a7e7"
+cyan    = "#ebbcba"
+white   = "#e0def4"
+
+[colors.bright]
+black   = "#6e6a86"
+red     = "#eb6f92"
+green   = "#9ccfd8"
+yellow  = "#f6c177"
+blue    = "#31748f"
+magenta = "#c4a7e7"
+cyan    = "#ebbcba"
+white   = "#eae6df"

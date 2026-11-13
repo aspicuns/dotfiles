@@ -1,0 +1,74 @@
+configuration {
+    modi: "drun,run";
+    show-icons: false;
+    display-drun: "run";
+    display-run: "cmd";
+    drun-display-format: "{name}";
+    font: "JetBrainsMono Nerd Font 10";
+}
+
+* {
+    bg: #141417;
+    surface: #1d1d23;
+    border: #2e2e34;
+    fg: #e0def4;
+    muted: #6e6a86;
+    accent: #f6c177;
+
+    background-color: transparent;
+    text-color: @fg;
+    margin: 0;
+    padding: 0;
+}
+
+window {
+    width: 400px;
+    background-color: @bg;
+    border: 1px;
+    border-color: @border;
+    border-radius: 8px;
+    padding: 12px;
+}
+
+mainbox {
+    spacing: 8px;
+}
+
+inputbar {
+    background-color: @surface;
+    border-radius: 6px;
+    padding: 8px 10px;
+    spacing: 8px;
+    children: [ prompt, entry ];
+}
+
+prompt {
+    text-color: @accent;
+}
+
+entry {
+    placeholder: "search...";
+    placeholder-color: @muted;
+}
+
+listview {
+    lines: 8;
+    scrollbar: false;
+    spacing: 2px;
+}
+
+element {
+    padding: 7px 10px;
+    border-radius: 6px;
+}
+
+element selected {
+    background-color: @surface;
+    border: 0px 0px 0px 2px;
+    border-color: @accent;
+    text-color: @fg;
+}
+
+element-text {
+    text-color: inherit;
+}

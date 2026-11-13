@@ -1,0 +1,29 @@
+format = "$username$hostname$directory$git_branch$git_status$character"
+add_newline = false
+
+[username]
+show_always = true
+style_user = "fg:#6e6a86"
+format = "[$user@]($style)"
+
+[hostname]
+ssh_only = false
+style = "fg:#6e6a86"
+format = "[$hostname]($style) "
+
+[directory]
+style = "fg:#9ccfd8"
+format = "in [$path]($style) "
+truncation_length = 3
+
+[git_branch]
+style = "fg:#c4a7e7"
+format = "[$branch]($style) "
+
+[git_status]
+style = "fg:#eb6f92"
+format = "[$all_status$ahead_behind]($style) "
+
+[character]
+success_symbol = "[❯](fg:#f6c177)"
+error_symbol = "[❯](fg:#eb6f92)"
