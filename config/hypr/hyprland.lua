@@ -262,14 +262,6 @@ hl.window_rule({
     no_focus = true,
 })
 
--- Steam toast notifications: keep native size/corner, never steal focus
-hl.window_rule({
-    name             = "steam-notifications",
-    match            = { class = "steam", title = "^notificationtoasts.*" },
-    float            = true,
-    no_initial_focus = true,
-})
-
 -- Thunar translucent opacity
 hl.window_rule({
     name    = "thunar-opacity",
@@ -285,13 +277,9 @@ if floatFile then
         local cls = line:match("^%s*([^#%s][^#]*)")
         if cls then
             cls = cls:gsub("%s+$", "")
-            local matchTbl = { class = cls }
-            if cls == "steam" then
-                matchTbl.title = "^(?!notificationtoasts).*"
-            end
             hl.window_rule({
                 name   = "float-" .. cls:gsub("[^%w_-]", "_"),
-                match  = matchTbl,
+                match  = { class = cls },
                 float  = true,
                 size   = "(monitor_w*0.7) (monitor_h*0.7)",
                 center = true,
@@ -300,3 +288,13 @@ if floatFile then
     end
     floatFile:close()
 end
+
+-- Steam toast notifications override: keep small in bottom-right, never steal focus
+hl.window_rule({
+    name             = "steam-notifications",
+    match            = { class = "steam", title = "^notificationtoasts.*" },
+    float            = true,
+    no_initial_focus = true,
+    size             = "320 100",
+    move             = "(monitor_w-340) (monitor_h-120)",
+})
