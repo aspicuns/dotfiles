@@ -8,6 +8,11 @@ setopt SHARE_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_SPACE
 autoload -Uz compinit && compinit
 zstyle ':completion:*' menu select
 bindkey -e
+bindkey '^[[3~' delete-char
+bindkey '^[[H' beginning-of-line
+bindkey '^[[F' end-of-line
+bindkey '^[[1;5C' forward-word
+bindkey '^[[1;5D' backward-word
 
 # Modern Rust CLI replacements
 if command -v eza >/dev/null 2>&1; then
