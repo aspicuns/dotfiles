@@ -170,6 +170,20 @@ hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd(binDir .. "/screen-record.sh"
 hl.bind(mainMod .. " + D",         hl.dsp.exec_cmd(binDir .. "/dict-rofi.sh"))
 hl.bind(mainMod .. " + ALT + C",   hl.dsp.exec_cmd([[rofi -show calc -modi calc -no-show-match -no-sort -calc-command "echo -n '{result}' | wl-copy"]]))
 
+-- Touchpad toggle (Fn key + SUPER + F9)
+local touchpadEnabled = true
+local function setTouchpad(state)
+    touchpadEnabled = state
+    hl.device({ name = "elan0412:01-04f3:3162-touchpad", enabled = state })
+    hl.device({ name = "etps/2-elantech-touchpad", enabled = state })
+    hl.exec_cmd("notify-send 'touchpad' '" .. (state and "on" or "off") .. "'")
+end
+
+hl.bind("XF86TouchpadToggle",    function() setTouchpad(not touchpadEnabled) end)
+hl.bind("XF86TouchpadOn",        function() setTouchpad(true) end)
+hl.bind("XF86TouchpadOff",       function() setTouchpad(false) end)
+hl.bind(mainMod .. " + F9",      function() setTouchpad(not touchpadEnabled) end)
+
 -- Focus with arrow keys
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
 hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }))
