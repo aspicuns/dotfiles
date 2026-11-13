@@ -100,8 +100,10 @@ hl.config({
     },
 
     misc = {
-        force_default_wallpaper = 0,
-        disable_hyprland_logo   = true,
+        force_default_wallpaper    = 0,
+        disable_hyprland_logo      = true,
+        focus_on_activate          = false,
+        initial_workspace_tracking = 2,
     },
 
     layers = {
@@ -244,7 +246,7 @@ hl.bind("SHIFT + Print", hl.dsp.exec_cmd([[sh -c 'dir=~/Pictures/Screenshots; mk
 hl.window_rule({
     name           = "suppress-maximize-events",
     match          = { class = ".*" },
-    suppress_event = "maximize",
+    suppress_event = "maximize activatefocus",
 })
 
 hl.window_rule({
