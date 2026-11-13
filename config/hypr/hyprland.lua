@@ -22,7 +22,7 @@ hl.monitor({
 ---------------------
 local terminal    = "alacritty"
 local fileManager = "thunar"
-local menu        = "rofi -show drun"
+local menu        = [[rofi -show drun -modi "drun,calc,run" -calc-command "echo -n '{result}' | wl-copy"]]
 local binDir      = os.getenv("HOME") .. "/dotfiles/bin"
 
 -------------------
@@ -244,13 +244,12 @@ hl.window_rule({
 
 -- Centered 70% floating helpers
 local floatingHelpers = {
-    "missioncenter",
+    "io.missioncenter.MissionCenter",
     "blueman-manager",
     "thunar",
     "org.keepassxc.KeePassXC",
-    "ytm-rs",
     "imv",
-    "file-roller",
+    "org.gnome.FileRoller",
 }
 
 for _, cls in ipairs(floatingHelpers) do

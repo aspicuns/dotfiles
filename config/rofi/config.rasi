@@ -1,9 +1,10 @@
 @theme "/dev/null"
 
 configuration {
-    modi: "drun,run";
+    modi: "drun,calc,run";
     show-icons: false;
     display-drun: "run";
+    display-calc: "calc";
     display-run: "cmd";
     drun-display-format: "{name}";
     font: "JetBrainsMono Nerd Font 10";
