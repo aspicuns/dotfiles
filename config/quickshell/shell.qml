@@ -97,14 +97,18 @@ ShellRoot {
             border.width: 1
             border.color: "#2e2e34"
 
-            // Left: Workspaces + optional media
+            // Left: Workspaces + optional media (elided dynamically before center clock)
             Row {
+                id: leftRow
                 anchors.left: parent.left
                 anchors.leftMargin: 14
+                anchors.right: clockLabel.left
+                anchors.rightMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 14
+                spacing: 12
 
                 Row {
+                    id: wsRow
                     spacing: 10
                     Repeater {
                         model: Hyprland.workspaces
@@ -128,12 +132,14 @@ ShellRoot {
                 Text {
                     readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
                     visible: player !== null && (player.trackTitle || "").length > 0
+                    width: Math.max(0, leftRow.width - wsRow.width - leftRow.spacing)
+                    elide: Text.ElideRight
                     text: {
                         if (!player) return ""
                         const artist = player.trackArtist || ""
                         const title = player.trackTitle || ""
                         const full = artist.length > 0 ? artist + " - " + title : title
-                        return "|  " + (full.length > 36 ? full.slice(0, 33) + "..." : full)
+                        return "|  " + full
                     }
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 12
@@ -150,6 +156,7 @@ ShellRoot {
 
             // Center: Clock (exact center, same primary foreground color)
             Text {
+                id: clockLabel
                 anchors.centerIn: parent
                 text: root.clockText
                 font.family: "JetBrainsMono Nerd Font"
