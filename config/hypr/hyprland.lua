@@ -112,11 +112,12 @@ hl.config({
 })
 
 -- Snappy animations
-hl.curve("snappy", { type = "bezier", points = { {0.05, 0.9}, {0.1, 1.05} } })
-hl.animation({ leaf = "windows",    enabled = true, speed = 3, bezier = "snappy" })
-hl.animation({ leaf = "fade",       enabled = true, speed = 3, bezier = "default" })
-hl.animation({ leaf = "workspaces", enabled = true, speed = 3, bezier = "snappy" })
-hl.animation({ leaf = "zoomFactor", enabled = true, speed = 4, bezier = "snappy" })
+hl.curve("snappy",   { type = "bezier", points = { {0.05, 0.9}, {0.1, 1.05} } })
+hl.curve("zoomEase", { type = "bezier", points = { {0.16, 1},   {0.3, 1} } })
+hl.animation({ leaf = "windows",    enabled = true, speed = 3,   bezier = "snappy" })
+hl.animation({ leaf = "fade",       enabled = true, speed = 3,   bezier = "default" })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 3,   bezier = "snappy" })
+hl.animation({ leaf = "zoomFactor", enabled = true, speed = 2.5, bezier = "zoomEase" })
 
 ---------------
 ---- INPUT ----
@@ -178,9 +179,15 @@ end
 hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("magic"))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
 
--- Cursor zoom with SUPER + wheel
-hl.bind(mainMod .. " + mouse_up",   hl.dsp.exec_cmd(binDir .. "/zoom.sh in"))
-hl.bind(mainMod .. " + mouse_down", hl.dsp.exec_cmd(binDir .. "/zoom.sh out"))
+-- Cursor zoom with SUPER + wheel (zero-spawn native Lua)
+local zoomFactor = 1.0
+local function stepZoom(delta)
+    zoomFactor = math.max(1.0, math.min(4.0, zoomFactor + delta))
+    hl.config({ cursor = { zoom_factor = zoomFactor } })
+end
+
+hl.bind(mainMod .. " + mouse_up",   function() stepZoom(0.25) end)
+hl.bind(mainMod .. " + mouse_down", function() stepZoom(-0.25) end)
 
 -- Move/resize windows with mainMod + LMB/RMB
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
