@@ -187,8 +187,8 @@ local function scaleZoom(mult)
     hl.config({ cursor = { zoom_factor = zoomFactor } })
 end
 
-hl.bind(mainMod .. " + mouse_up",   function() scaleZoom(1.08) end)
-hl.bind(mainMod .. " + mouse_down", function() scaleZoom(1 / 1.08) end)
+hl.bind(mainMod .. " + mouse_up",   function() scaleZoom(1.08) end, { repeating = true })
+hl.bind(mainMod .. " + mouse_down", function() scaleZoom(1 / 1.08) end, { repeating = true })
 
 -- Move/resize windows with mainMod + LMB/RMB
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
