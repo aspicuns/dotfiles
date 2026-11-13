@@ -22,3 +22,12 @@ command -v trash-put >/dev/null 2>&1 && alias tp='trash-put'
 # Zoxide & Starship
 command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init zsh)"
 command -v starship >/dev/null 2>&1 && eval "$(starship init zsh)"
+
+# Hyprland helper: `hyprctl quit`
+hyprctl() {
+    if [ "${1:-}" = "quit" ] && [ "$#" -eq 1 ]; then
+        command hyprctl eval "hl.dispatch(hl.dsp.exit())"
+    else
+        command hyprctl "$@"
+    fi
+}
