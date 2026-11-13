@@ -1,11 +1,14 @@
 @theme "/dev/null"
 
 configuration {
-    modi: "drun,calc,run";
+    modi: "combi,drun,calc,run";
+    combi-modi: "drun,calc";
     show-icons: false;
+    display-combi: "run";
     display-drun: "run";
     display-calc: "calc";
     display-run: "cmd";
+    combi-display-format: "{text}";
     drun-display-format: "{name}";
     font: "JetBrainsMono Nerd Font 10";
 }
@@ -25,7 +28,7 @@ configuration {
 }
 
 window {
-    width: 440px;
+    width: 640px;
     background-color: @bg;
     border: 1px;
     border-color: @border;

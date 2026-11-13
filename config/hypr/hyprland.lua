@@ -22,7 +22,7 @@ hl.monitor({
 ---------------------
 local terminal    = "alacritty"
 local fileManager = "thunar"
-local menu        = [[rofi -show drun -modi "drun,calc,run" -calc-command "echo -n '{result}' | wl-copy"]]
+local menu        = [[rofi -show combi -combi-modi "drun,calc" -modi "combi,drun,calc" -calc-command "echo -n '{result}' | wl-copy"]]
 local binDir      = os.getenv("HOME") .. "/dotfiles/bin"
 
 -------------------
