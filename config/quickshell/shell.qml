@@ -155,6 +155,8 @@ ShellRoot {
                     readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
                     visible: player !== null && (player.trackTitle || "").length > 0
                     width: Math.max(0, leftRow.width - wsRow.width - leftRow.spacing)
+                    height: 24
+                    verticalAlignment: Text.AlignVCenter
                     elide: Text.ElideRight
                     text: {
                         if (!player) return ""
