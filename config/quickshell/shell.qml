@@ -93,7 +93,7 @@ ShellRoot {
         Rectangle {
             anchors.fill: parent
             radius: 14
-            color: "#eb0c0c0e"
+            color: "#f5060608"
             border.width: 1
             border.color: "#2e2e34"
 
@@ -110,6 +110,7 @@ ShellRoot {
                         model: Hyprland.workspaces
                         Text {
                             required property var modelData
+                            visible: modelData.id > 0
                             text: modelData.id
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 13
@@ -206,7 +207,7 @@ ShellRoot {
         Rectangle {
             anchors.fill: parent
             radius: 8
-            color: "#f20c0c0e"
+            color: "#f7060608"
             border.width: 1
             border.color: "#2e2e34"
 

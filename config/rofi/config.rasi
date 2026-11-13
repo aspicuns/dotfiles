@@ -11,7 +11,7 @@ configuration {
 }
 
 * {
-    bg: #0c0c0e;
+    bg: #060608;
     surface: #1d1d23;
     border: #2e2e34;
     fg: #e0def4;

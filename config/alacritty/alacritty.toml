@@ -13,11 +13,11 @@ opacity = 0.88
 decorations = "none"
 
 [colors.primary]
-background = "#0c0c0e"
+background = "#060608"
 foreground = "#e0def4"
 
 [colors.cursor]
-text = "#0c0c0e"
+text = "#060608"
 cursor = "#f6c177"
 
 [colors.normal]
