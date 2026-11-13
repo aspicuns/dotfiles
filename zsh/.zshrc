@@ -8,11 +8,47 @@ setopt SHARE_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_SPACE
 autoload -Uz compinit && compinit
 zstyle ':completion:*' menu select
 bindkey -e
-bindkey '^[[3~' delete-char
-bindkey '^[[H' beginning-of-line
-bindkey '^[[F' end-of-line
-bindkey '^[[1;5C' forward-word
-bindkey '^[[1;5D' backward-word
+
+# ZLE shift-selection + standard navigation/delete
+_zle_select() {
+    (( REGION_ACTIVE )) || zle set-mark-command
+    zle "${WIDGET#select-}"
+}
+_zle_move() {
+    REGION_ACTIVE=0
+    zle "${WIDGET#deselect-}"
+}
+_zle_del_or_kill() {
+    if (( REGION_ACTIVE )); then
+        zle kill-region
+    else
+        zle "${WIDGET#region-}"
+    fi
+}
+
+for w in backward-char forward-char backward-word forward-word beginning-of-line end-of-line; do
+    zle -N "select-$w" _zle_select
+    zle -N "deselect-$w" _zle_move
+done
+for w in delete-char backward-delete-char; do
+    zle -N "region-$w" _zle_del_or_kill
+done
+
+bindkey '^[[3~'   region-delete-char
+bindkey '^?'      region-backward-delete-char
+bindkey '^H'      region-backward-delete-char
+bindkey '^[[D'    deselect-backward-char
+bindkey '^[[C'    deselect-forward-char
+bindkey '^[[H'    deselect-beginning-of-line
+bindkey '^[[F'    deselect-end-of-line
+bindkey '^[[1;5D' deselect-backward-word
+bindkey '^[[1;5C' deselect-forward-word
+bindkey '^[[1;2D' select-backward-char
+bindkey '^[[1;2C' select-forward-char
+bindkey '^[[1;2H' select-beginning-of-line
+bindkey '^[[1;2F' select-end-of-line
+bindkey '^[[1;6D' select-backward-word
+bindkey '^[[1;6C' select-forward-word
 
 # Modern Rust CLI replacements
 if command -v eza >/dev/null 2>&1; then
