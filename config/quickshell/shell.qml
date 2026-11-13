@@ -121,21 +121,33 @@ ShellRoot {
 
                 Row {
                     id: wsRow
-                    spacing: 10
+                    spacing: 2
                     Repeater {
                         model: Hyprland.workspaces
-                        Text {
+                        Item {
                             required property var modelData
                             visible: modelData.id > 0
-                            text: modelData.id
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 13
-                            font.bold: modelData.active
-                            color: modelData.active ? "#f6c177" : "#6e6a86"
+                            width: wsText.implicitWidth + 8
+                            height: 24
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            Text {
+                                id: wsText
+                                anchors.centerIn: parent
+                                text: modelData.id
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 13
+                                font.bold: modelData.active
+                                color: modelData.active ? "#f6c177" : "#6e6a86"
+                            }
+
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: Hyprland.dispatch("workspace " + modelData.id)
+                                onClicked: {
+                                    actionProc.command = ["hyprctl", "dispatch", "workspace", String(modelData.id)]
+                                    actionProc.running = true
+                                }
                             }
                         }
                     }
