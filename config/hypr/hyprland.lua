@@ -124,7 +124,7 @@ hl.curve("snappy",   { type = "bezier", points = { {0.05, 0.9}, {0.1, 1.05} } })
 hl.curve("zoomEase", { type = "bezier", points = { {0.16, 1},   {0.3, 1} } })
 hl.animation({ leaf = "windows",    enabled = true, speed = 3,   bezier = "snappy" })
 hl.animation({ leaf = "fade",       enabled = true, speed = 3,   bezier = "default" })
-hl.animation({ leaf = "workspaces", enabled = true, speed = 3,   bezier = "snappy" })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 3,   bezier = "snappy", style = "slidefade 20%" })
 hl.animation({ leaf = "zoomFactor", enabled = true, speed = 2.5, bezier = "zoomEase" })
 
 ---------------
