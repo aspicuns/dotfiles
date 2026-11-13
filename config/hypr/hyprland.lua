@@ -270,6 +270,13 @@ hl.window_rule({
     no_initial_focus = true,
 })
 
+-- Thunar translucent opacity
+hl.window_rule({
+    name    = "thunar-opacity",
+    match   = { class = "thunar" },
+    opacity = "0.82 0.78",
+})
+
 -- Load floating rules from ~/.config/hypr/floating-apps.txt
 local floatListPath = os.getenv("HOME") .. "/.config/hypr/floating-apps.txt"
 local floatFile = io.open(floatListPath, "r")

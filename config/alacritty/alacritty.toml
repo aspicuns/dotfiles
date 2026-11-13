@@ -9,7 +9,7 @@ shell = { program = "/bin/zsh" }
 
 [window]
 padding = { x = 12, y = 12 }
-opacity = 0.88
+opacity = 0.78
 decorations = "none"
 
 [colors.primary]

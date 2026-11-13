@@ -93,7 +93,7 @@ ShellRoot {
         Rectangle {
             anchors.fill: parent
             radius: 12
-            color: "#f5060608"
+            color: "#cc060608"
             border.width: 1
             border.color: "#2e2e34"
 
@@ -207,7 +207,7 @@ ShellRoot {
         Rectangle {
             anchors.fill: parent
             radius: 8
-            color: "#f7060608"
+            color: "#dd060608"
             border.width: 1
             border.color: "#2e2e34"
 

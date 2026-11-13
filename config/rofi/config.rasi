@@ -11,8 +11,8 @@ configuration {
 }
 
 * {
-    bg: #060608;
-    surface: #1d1d23;
+    bg: #060608d9;
+    surface: #1d1d23d9;
     border: #2e2e34;
     fg: #e0def4;
     muted: #6e6a86;
