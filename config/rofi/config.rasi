@@ -3,13 +3,14 @@
 configuration {
     modi: "combi,drun,calc,run";
     combi-modi: "drun,calc";
-    show-icons: false;
+    show-icons: true;
+    icon-theme: "Papirus-Dark";
     display-combi: "run";
     display-drun: "run";
     display-calc: "calc";
     display-run: "cmd";
     combi-display-format: "{text}";
-    drun-display-format: "{name}";
+    drun-display-format: "{name}   <span size='small' alpha='55%'>{exec}</span>";
     font: "JetBrainsMono Nerd Font 10";
 }
 
@@ -95,13 +96,11 @@ element alternate.active {
 element selected.normal,
 element selected.active {
     background-color: @surface;
-    border: 0px 0px 0px 2px;
-    border-color: @accent;
     text-color: #eae6df;
 }
 
 element-icon {
-    size: 32px;
+    size: 22px;
     background-color: transparent;
 }
 
