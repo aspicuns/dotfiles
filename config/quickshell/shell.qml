@@ -8,8 +8,9 @@ import QtQuick.Layouts
 ShellRoot {
     id: root
 
-    property string volText: "vol --"
-    property string batText: "bat --"
+    property int volLevel: 0
+    property bool volMuted: false
+    property int batLevel: 100
     property string powerMode: "eco"
     property string clockText: Qt.formatDateTime(new Date(), "hh:mm")
     property bool powerMenuOpen: false
@@ -41,22 +42,31 @@ ShellRoot {
 
     Process {
         id: volProc
-        command: ["sh", "-c", "wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{v=int($2*100+0.5); if ($3==\"[MUTED]\") printf \"vol mute\"; else printf \"vol %d\", v}'"]
+        command: ["sh", "-c", "wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{v=int($2*100+0.5); m=($3==\"[MUTED]\")?1:0; printf \"%d %d\", v, m}'"]
         stdout: SplitParser {
             onRead: data => {
-                const t = data.trim()
-                if (t.length > 0) root.volText = t
+                const parts = data.trim().split(" ")
+                if (parts.length >= 2) {
+                    const v = parseInt(parts[0])
+                    const m = parseInt(parts[1]) === 1
+                    if (!isNaN(v)) root.volLevel = v
+                    root.volMuted = m
+                    volCanvas.requestPaint()
+                }
             }
         }
     }
 
     Process {
         id: batProc
-        command: ["sh", "-c", "cap=$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1); [ -n \"$cap\" ] && printf 'bat %s' \"$cap\" || printf 'bat ac'"]
+        command: ["sh", "-c", "cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1"]
         stdout: SplitParser {
             onRead: data => {
-                const t = data.trim()
-                if (t.length > 0) root.batText = t
+                const b = parseInt(data.trim())
+                if (!isNaN(b)) {
+                    root.batLevel = b
+                    batCanvas.requestPaint()
+                }
             }
         }
     }
@@ -164,18 +174,64 @@ ShellRoot {
                 color: "#e0def4"
             }
 
-            // Right: vol / bat
+            // Right: dynamic speaker & battery vector icons
             Row {
                 anchors.right: parent.right
                 anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 16
+                spacing: 14
 
-                Text {
-                    text: root.volText
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 13
-                    color: "#e0def4"
+                Canvas {
+                    id: volCanvas
+                    width: 20
+                    height: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    onPaint: {
+                        const ctx = getContext("2d")
+                        ctx.clearRect(0, 0, width, height)
+                        ctx.fillStyle = "#e0def4"
+                        ctx.strokeStyle = "#e0def4"
+                        ctx.lineWidth = 1.4
+                        ctx.lineCap = "round"
+
+                        // Speaker body + cone
+                        ctx.beginPath()
+                        ctx.moveTo(1, 5)
+                        ctx.lineTo(4, 5)
+                        ctx.lineTo(8, 1.5)
+                        ctx.lineTo(8, 12.5)
+                        ctx.lineTo(4, 9)
+                        ctx.lineTo(1, 9)
+                        ctx.closePath()
+                        ctx.fill()
+
+                        if (root.volMuted || root.volLevel === 0) {
+                            ctx.strokeStyle = "#6e6a86"
+                            ctx.beginPath()
+                            ctx.moveTo(11.5, 4.5)
+                            ctx.lineTo(16.5, 9.5)
+                            ctx.moveTo(16.5, 4.5)
+                            ctx.lineTo(11.5, 9.5)
+                            ctx.stroke()
+                        } else {
+                            if (root.volLevel >= 1) {
+                                ctx.beginPath()
+                                ctx.arc(8.5, 7, 3.2, -0.7, 0.7)
+                                ctx.stroke()
+                            }
+                            if (root.volLevel > 33) {
+                                ctx.beginPath()
+                                ctx.arc(8.5, 7, 5.8, -0.75, 0.75)
+                                ctx.stroke()
+                            }
+                            if (root.volLevel > 66) {
+                                ctx.beginPath()
+                                ctx.arc(8.5, 7, 8.4, -0.8, 0.8)
+                                ctx.stroke()
+                            }
+                        }
+                    }
+
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
@@ -186,11 +242,34 @@ ShellRoot {
                     }
                 }
 
-                Text {
-                    text: root.batText
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 13
-                    color: root.powerMenuOpen ? "#f6c177" : "#e0def4"
+                Canvas {
+                    id: batCanvas
+                    width: 24
+                    height: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    onPaint: {
+                        const ctx = getContext("2d")
+                        ctx.clearRect(0, 0, width, height)
+
+                        // Outer battery shell (always white)
+                        ctx.strokeStyle = "#e0def4"
+                        ctx.lineWidth = 1.2
+                        ctx.strokeRect(0.6, 0.6, 19.8, 10.8)
+
+                        // Battery positive terminal cap (always white)
+                        ctx.fillStyle = "#e0def4"
+                        ctx.fillRect(21.2, 3.5, 2, 5)
+
+                        // Inner fill in 10% steps; red when <= 20%
+                        const steps = Math.max(0, Math.min(10, Math.ceil(root.batLevel / 10)))
+                        if (steps > 0) {
+                            const maxW = 16.4
+                            const fillW = maxW * (steps / 10.0)
+                            ctx.fillStyle = (root.batLevel <= 20) ? "#eb6f92" : "#e0def4"
+                            ctx.fillRect(2.3, 2.3, fillW, 7.4)
+                        }
+                    }
+
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
