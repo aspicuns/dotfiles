@@ -179,15 +179,16 @@ end
 hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("magic"))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
 
--- Cursor zoom with SUPER + wheel (zero-spawn native Lua)
+-- Cursor zoom with SUPER + wheel (analog multiplicative steps)
 local zoomFactor = 1.0
-local function stepZoom(delta)
-    zoomFactor = math.max(1.0, math.min(4.0, zoomFactor + delta))
+local function scaleZoom(mult)
+    zoomFactor = math.max(1.0, math.min(5.0, zoomFactor * mult))
+    if zoomFactor < 1.03 then zoomFactor = 1.0 end
     hl.config({ cursor = { zoom_factor = zoomFactor } })
 end
 
-hl.bind(mainMod .. " + mouse_up",   function() stepZoom(0.25) end)
-hl.bind(mainMod .. " + mouse_down", function() stepZoom(-0.25) end)
+hl.bind(mainMod .. " + mouse_up",   function() scaleZoom(1.08) end)
+hl.bind(mainMod .. " + mouse_down", function() scaleZoom(1 / 1.08) end)
 
 -- Move/resize windows with mainMod + LMB/RMB
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
