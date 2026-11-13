@@ -169,7 +169,7 @@ hl.bind(mainMod .. " + N",         hl.dsp.exec_cmd(binDir .. "/scratchpad.sh"))
 hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd(binDir .. "/ocr.sh"))
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd(binDir .. "/screen-record.sh"))
 hl.bind(mainMod .. " + D",         hl.dsp.exec_cmd(binDir .. "/dict-rofi.sh"))
-hl.bind(mainMod .. " + equal",     hl.dsp.exec_cmd([[rofi -show calc -modi calc -no-show-match -no-sort -calc-command "echo -n '{result}' | wl-copy"]]))
+hl.bind(mainMod .. " + ALT + C",   hl.dsp.exec_cmd([[rofi -show calc -modi calc -no-show-match -no-sort -calc-command "echo -n '{result}' | wl-copy"]]))
 
 -- Focus with arrow keys
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))

@@ -1,8 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 
+tmp="$(mktemp /tmp/ocr-XXXXXX.png)"
+trap 'rm -f "$tmp"' EXIT
+
 geom="$(slurp)" || exit 0
-text="$(grim -g "$geom" - | tesseract stdin stdout -l eng --quiet 2>/dev/null || true)"
+grim -g "$geom" "$tmp"
+text="$(tesseract "$tmp" stdout -l eng --psm 6 --quiet 2>/dev/null | sed '/^[[:space:]]*$/d' || true)"
 
 if [ -n "$text" ]; then
     printf '%s' "$text" | wl-copy

@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-if pgrep -x gpu-screen-recorder >/dev/null 2>&1; then
-    pkill -SIGINT -x gpu-screen-recorder
+if pgrep -f "gpu-screen-recorder" >/dev/null 2>&1; then
+    pkill -SIGINT -f "gpu-screen-recorder"
     notify-send "rec" "saved to ~/Videos"
 else
     mkdir -p "$HOME/Videos"

@@ -17,7 +17,6 @@ if command -v eza >/dev/null 2>&1; then
 fi
 command -v bat >/dev/null 2>&1 && alias cat='bat --paging=never'
 command -v rg >/dev/null 2>&1 && alias grep='rg'
-command -v btm >/dev/null 2>&1 && alias top='btm'
 command -v trash-put >/dev/null 2>&1 && alias tp='trash-put'
 
 # Zoxide & Starship
