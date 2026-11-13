@@ -83,16 +83,16 @@ ShellRoot {
             right: true
         }
         margins {
-            top: 6
-            left: 7
-            right: 7
+            top: 7
+            left: 260
+            right: 260
         }
-        implicitHeight: 34
+        implicitHeight: 32
         color: "transparent"
 
         Rectangle {
             anchors.fill: parent
-            radius: 8
+            radius: 14
             color: "#cc141417"
             border.width: 1
             border.color: "#2e2e34"
