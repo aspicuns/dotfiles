@@ -145,7 +145,7 @@ ShellRoot {
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: Quickshell.execDetached(["hyprctl", "dispatch", "workspace", String(modelData.id)])
+                                onClicked: modelData.activate()
                             }
                         }
                     }
