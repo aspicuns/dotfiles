@@ -174,61 +174,81 @@ ShellRoot {
                 color: "#e0def4"
             }
 
-            // Right: dynamic speaker & battery vector icons
+            // Right: dynamic speaker + volume% & vertical rounded battery + battery%
             Row {
                 anchors.right: parent.right
                 anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 14
 
-                Canvas {
-                    id: volCanvas
-                    width: 20
-                    height: 14
+                Item {
+                    width: volRow.width
+                    height: 20
                     anchors.verticalCenter: parent.verticalCenter
-                    onPaint: {
-                        const ctx = getContext("2d")
-                        ctx.clearRect(0, 0, width, height)
-                        ctx.fillStyle = "#e0def4"
-                        ctx.strokeStyle = "#e0def4"
-                        ctx.lineWidth = 1.4
-                        ctx.lineCap = "round"
 
-                        // Speaker body + cone
-                        ctx.beginPath()
-                        ctx.moveTo(1, 5)
-                        ctx.lineTo(4, 5)
-                        ctx.lineTo(8, 1.5)
-                        ctx.lineTo(8, 12.5)
-                        ctx.lineTo(4, 9)
-                        ctx.lineTo(1, 9)
-                        ctx.closePath()
-                        ctx.fill()
+                    Row {
+                        id: volRow
+                        anchors.centerIn: parent
+                        spacing: 6
 
-                        if (root.volMuted || root.volLevel === 0) {
-                            ctx.strokeStyle = "#6e6a86"
-                            ctx.beginPath()
-                            ctx.moveTo(11.5, 4.5)
-                            ctx.lineTo(16.5, 9.5)
-                            ctx.moveTo(16.5, 4.5)
-                            ctx.lineTo(11.5, 9.5)
-                            ctx.stroke()
-                        } else {
-                            if (root.volLevel >= 1) {
+                        Canvas {
+                            id: volCanvas
+                            width: 18
+                            height: 14
+                            anchors.verticalCenter: parent.verticalCenter
+                            onPaint: {
+                                const ctx = getContext("2d")
+                                ctx.clearRect(0, 0, width, height)
+                                ctx.fillStyle = "#e0def4"
+                                ctx.strokeStyle = "#e0def4"
+                                ctx.lineWidth = 1.4
+                                ctx.lineCap = "round"
+
+                                // Speaker body + cone
                                 ctx.beginPath()
-                                ctx.arc(8.5, 7, 3.2, -0.7, 0.7)
-                                ctx.stroke()
+                                ctx.moveTo(1, 5)
+                                ctx.lineTo(4, 5)
+                                ctx.lineTo(8, 1.5)
+                                ctx.lineTo(8, 12.5)
+                                ctx.lineTo(4, 9)
+                                ctx.lineTo(1, 9)
+                                ctx.closePath()
+                                ctx.fill()
+
+                                if (root.volMuted || root.volLevel === 0) {
+                                    ctx.strokeStyle = "#6e6a86"
+                                    ctx.beginPath()
+                                    ctx.moveTo(11, 4.5)
+                                    ctx.lineTo(16, 9.5)
+                                    ctx.moveTo(16, 4.5)
+                                    ctx.lineTo(11, 9.5)
+                                    ctx.stroke()
+                                } else {
+                                    if (root.volLevel >= 1) {
+                                        ctx.beginPath()
+                                        ctx.arc(8.5, 7, 3.0, -0.7, 0.7)
+                                        ctx.stroke()
+                                    }
+                                    if (root.volLevel > 33) {
+                                        ctx.beginPath()
+                                        ctx.arc(8.5, 7, 5.5, -0.75, 0.75)
+                                        ctx.stroke()
+                                    }
+                                    if (root.volLevel > 66) {
+                                        ctx.beginPath()
+                                        ctx.arc(8.5, 7, 8.0, -0.8, 0.8)
+                                        ctx.stroke()
+                                    }
+                                }
                             }
-                            if (root.volLevel > 33) {
-                                ctx.beginPath()
-                                ctx.arc(8.5, 7, 5.8, -0.75, 0.75)
-                                ctx.stroke()
-                            }
-                            if (root.volLevel > 66) {
-                                ctx.beginPath()
-                                ctx.arc(8.5, 7, 8.4, -0.8, 0.8)
-                                ctx.stroke()
-                            }
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.volLevel + "%"
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 12
+                            color: root.volMuted ? "#6e6a86" : "#e0def4"
                         }
                     }
 
@@ -242,31 +262,69 @@ ShellRoot {
                     }
                 }
 
-                Canvas {
-                    id: batCanvas
-                    width: 24
-                    height: 12
+                Item {
+                    width: batRow.width
+                    height: 20
                     anchors.verticalCenter: parent.verticalCenter
-                    onPaint: {
-                        const ctx = getContext("2d")
-                        ctx.clearRect(0, 0, width, height)
 
-                        // Outer battery shell (always white)
-                        ctx.strokeStyle = "#e0def4"
-                        ctx.lineWidth = 1.2
-                        ctx.strokeRect(0.6, 0.6, 19.8, 10.8)
+                    Row {
+                        id: batRow
+                        anchors.centerIn: parent
+                        spacing: 5
 
-                        // Battery positive terminal cap (always white)
-                        ctx.fillStyle = "#e0def4"
-                        ctx.fillRect(21.2, 3.5, 2, 5)
+                        Canvas {
+                            id: batCanvas
+                            width: 11
+                            height: 16
+                            anchors.verticalCenter: parent.verticalCenter
+                            onPaint: {
+                                const ctx = getContext("2d")
+                                ctx.clearRect(0, 0, width, height)
 
-                        // Inner fill in 10% steps; red when <= 20%
-                        const steps = Math.max(0, Math.min(10, Math.ceil(root.batLevel / 10)))
-                        if (steps > 0) {
-                            const maxW = 16.4
-                            const fillW = maxW * (steps / 10.0)
-                            ctx.fillStyle = (root.batLevel <= 20) ? "#eb6f92" : "#e0def4"
-                            ctx.fillRect(2.3, 2.3, fillW, 7.4)
+                                function roundRect(x, y, w, h, r) {
+                                    const rad = Math.min(r, w / 2, h / 2)
+                                    ctx.beginPath()
+                                    ctx.moveTo(x + rad, y)
+                                    ctx.arcTo(x + w, y, x + w, y + h, rad)
+                                    ctx.arcTo(x + w, y + h, x, y + h, rad)
+                                    ctx.arcTo(x, y + h, x, y, rad)
+                                    ctx.arcTo(x, y, x + w, y, rad)
+                                    ctx.closePath()
+                                }
+
+                                // Top positive terminal cap (always white)
+                                ctx.fillStyle = "#e0def4"
+                                roundRect(3.5, 0.4, 4, 1.8, 0.7)
+                                ctx.fill()
+
+                                // Vertical rounded outer shell (always white)
+                                ctx.strokeStyle = "#e0def4"
+                                ctx.lineWidth = 1.2
+                                roundRect(1.1, 2.8, 8.8, 12.4, 2.2)
+                                ctx.stroke()
+
+                                // Inner fill bottom-up in 10% steps; red when <= 20%
+                                const steps = Math.max(0, Math.min(10, Math.ceil(root.batLevel / 10)))
+                                if (steps > 0) {
+                                    const ix = 2.7
+                                    const iy = 4.4
+                                    const iw = 5.6
+                                    const maxH = 9.2
+                                    const fillH = maxH * (steps / 10.0)
+                                    const fillY = iy + (maxH - fillH)
+                                    ctx.fillStyle = (root.batLevel <= 20) ? "#eb6f92" : "#e0def4"
+                                    roundRect(ix, fillY, iw, fillH, 0.9)
+                                    ctx.fill()
+                                }
+                            }
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.batLevel + "%"
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 12
+                            color: "#e0def4"
                         }
                     }
 
