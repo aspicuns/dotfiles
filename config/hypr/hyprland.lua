@@ -72,8 +72,8 @@ hl.config({
         rounding       = 8,
         rounding_power = 2,
 
-        active_opacity   = 1.0,
-        inactive_opacity = 1.0,
+        active_opacity   = 0.90,
+        inactive_opacity = 0.85,
 
         shadow = {
             enabled = false,
@@ -262,12 +262,20 @@ hl.window_rule({
     no_focus = true,
 })
 
--- Thunar translucent opacity
+-- Keep fullscreen, media viewers, and games opaque
 hl.window_rule({
-    name    = "thunar-opacity",
-    match   = { class = "thunar" },
-    opacity = "0.82 0.78",
+    name    = "opaque-fullscreen-media",
+    match   = { fullscreen = true },
+    opacity = "1.0 override 1.0 override",
 })
+
+for _, cls in ipairs({ "mpv", "io.github.celluloid_player.Celluloid", "imv" }) do
+    hl.window_rule({
+        name    = "opaque-" .. cls:gsub("[^%w_-]", "_"),
+        match   = { class = cls },
+        opacity = "1.0 override 1.0 override",
+    })
+end
 
 -- Load floating rules from ~/.config/hypr/floating-apps.txt
 local floatListPath = os.getenv("HOME") .. "/.config/hypr/floating-apps.txt"
