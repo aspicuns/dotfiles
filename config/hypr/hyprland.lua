@@ -109,6 +109,10 @@ hl.config({
     cursor = {
         zoom_factor = 1.0,
     },
+
+    binds = {
+        scroll_event_delay = 0,
+    },
 })
 
 -- Snappy animations
