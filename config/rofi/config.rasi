@@ -1,3 +1,5 @@
+@theme "/dev/null"
+
 configuration {
     modi: "drun,run";
     show-icons: false;
@@ -22,7 +24,7 @@ configuration {
 }
 
 window {
-    width: 400px;
+    width: 440px;
     background-color: @bg;
     border: 1px;
     border-color: @border;
@@ -32,6 +34,7 @@ window {
 
 mainbox {
     spacing: 8px;
+    children: [ inputbar, message, listview ];
 }
 
 inputbar {
@@ -47,28 +50,59 @@ prompt {
 }
 
 entry {
+    text-color: @fg;
     placeholder: "search...";
     placeholder-color: @muted;
+}
+
+message {
+    background-color: transparent;
+    padding: 2px 4px;
+}
+
+textbox {
+    text-color: @muted;
+    font: "JetBrainsMono Nerd Font 9";
 }
 
 listview {
     lines: 8;
     scrollbar: false;
     spacing: 2px;
+    fixed-height: false;
 }
 
 element {
     padding: 7px 10px;
     border-radius: 6px;
-}
-
-element selected {
-    background-color: @surface;
-    border: 0px 0px 0px 2px;
-    border-color: @accent;
+    spacing: 10px;
+    background-color: transparent;
     text-color: @fg;
 }
 
+element normal.normal,
+element alternate.normal,
+element normal.active,
+element alternate.active {
+    background-color: transparent;
+    text-color: @fg;
+}
+
+element selected.normal,
+element selected.active {
+    background-color: @surface;
+    border: 0px 0px 0px 2px;
+    border-color: @accent;
+    text-color: #eae6df;
+}
+
+element-icon {
+    size: 32px;
+    background-color: transparent;
+}
+
 element-text {
+    background-color: transparent;
     text-color: inherit;
+    vertical-align: 0.5;
 }

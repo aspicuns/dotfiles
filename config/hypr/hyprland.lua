@@ -146,13 +146,13 @@ local mainMod = "SUPER"
 
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + C", hl.dsp.window.close())
-hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch exit"))
+hl.bind(mainMod .. " + M", hl.dsp.exit())
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))
 
 -- Floating toggle (70% centered)
-hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd([[sh -c 'hyprctl dispatch togglefloating && hyprctl dispatch resizeactive exact 70% 70% && hyprctl dispatch centerwindow']]))
+hl.bind(mainMod .. " + space", hl.dsp.exec_cmd(binDir .. "/float-toggle.sh"))
 
 -- Clipboard history, power profile, caffeine, night light
 hl.bind(mainMod .. " + V",         hl.dsp.exec_cmd(binDir .. "/cliphist-rofi.sh"))
@@ -178,8 +178,8 @@ hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("magic"))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
 
 -- Cursor zoom with SUPER + wheel
-hl.bind(mainMod .. " + mouse_down", hl.dsp.exec_cmd([[sh -c 'z=$(hyprctl getoption cursor:zoom_factor -j | grep -oE "[0-9]+(\.[0-9]+)?" | head -n1); nz=$(awk -v z="${z:-1}" "BEGIN{v=z+0.25; if(v>4) v=4; printf \"%.2f\", v}"); hyprctl keyword cursor:zoom_factor "$nz"']]))
-hl.bind(mainMod .. " + mouse_up",   hl.dsp.exec_cmd([[sh -c 'z=$(hyprctl getoption cursor:zoom_factor -j | grep -oE "[0-9]+(\.[0-9]+)?" | head -n1); nz=$(awk -v z="${z:-1}" "BEGIN{v=z-0.25; if(v<1) v=1; printf \"%.2f\", v}"); hyprctl keyword cursor:zoom_factor "$nz"']]))
+hl.bind(mainMod .. " + mouse_up",   hl.dsp.exec_cmd(binDir .. "/zoom.sh in"))
+hl.bind(mainMod .. " + mouse_down", hl.dsp.exec_cmd(binDir .. "/zoom.sh out"))
 
 -- Move/resize windows with mainMod + LMB/RMB
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })

@@ -27,9 +27,21 @@ ShellRoot {
         }
     }
 
+    // Instant volume refresh on PipeWire/PulseAudio sink events
+    Process {
+        id: volEvents
+        running: true
+        command: ["sh", "-c", "pactl subscribe | grep --line-buffered -E \"Event 'change' on sink|Event 'new' on sink\""]
+        stdout: SplitParser {
+            onRead: data => {
+                volProc.running = true
+            }
+        }
+    }
+
     Process {
         id: volProc
-        command: ["sh", "-c", "wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{v=int($2*100); if ($3==\"[MUTED]\") printf \"vol mute\"; else printf \"vol %d\", v}'"]
+        command: ["sh", "-c", "wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{v=int($2*100+0.5); if ($3==\"[MUTED]\") printf \"vol mute\"; else printf \"vol %d\", v}'"]
         stdout: SplitParser {
             onRead: data => {
                 const t = data.trim()
@@ -85,13 +97,13 @@ ShellRoot {
             border.width: 1
             border.color: "#2e2e34"
 
-            RowLayout {
-                anchors.fill: parent
+            // Left: Workspaces + optional media
+            Row {
+                anchors.left: parent.left
                 anchors.leftMargin: 14
-                anchors.rightMargin: 14
-                spacing: 12
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 14
 
-                // Left: Workspaces
                 Row {
                     spacing: 10
                     Repeater {
@@ -112,9 +124,6 @@ ShellRoot {
                     }
                 }
 
-                Item { Layout.fillWidth: true }
-
-                // Center: MPRIS media
                 Text {
                     readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
                     visible: player !== null && (player.trackTitle || "").length > 0
@@ -123,11 +132,11 @@ ShellRoot {
                         const artist = player.trackArtist || ""
                         const title = player.trackTitle || ""
                         const full = artist.length > 0 ? artist + " - " + title : title
-                        return full.length > 48 ? full.slice(0, 45) + "..." : full
+                        return "|  " + (full.length > 36 ? full.slice(0, 33) + "..." : full)
                     }
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 12
-                    color: "#e0def4"
+                    color: "#6e6a86"
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
@@ -136,45 +145,48 @@ ShellRoot {
                         }
                     }
                 }
+            }
 
-                Item { Layout.fillWidth: true }
+            // Center: Clock (exact center, same primary foreground color)
+            Text {
+                anchors.centerIn: parent
+                text: root.clockText
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 13
+                color: "#e0def4"
+            }
 
-                // Right: vol / clock / bat
-                Row {
-                    spacing: 16
+            // Right: vol / bat
+            Row {
+                anchors.right: parent.right
+                anchors.rightMargin: 14
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 16
 
-                    Text {
-                        text: root.volText
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 13
-                        color: "#e0def4"
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                actionProc.command = ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]
-                                actionProc.running = true
-                            }
+                Text {
+                    text: root.volText
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 13
+                    color: "#e0def4"
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            actionProc.command = ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]
+                            actionProc.running = true
                         }
                     }
+                }
 
-                    Text {
-                        text: root.clockText
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 13
-                        color: "#6e6a86"
-                    }
-
-                    Text {
-                        text: root.batText
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 13
-                        color: root.powerMenuOpen ? "#f6c177" : "#e0def4"
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.powerMenuOpen = !root.powerMenuOpen
-                        }
+                Text {
+                    text: root.batText
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 13
+                    color: root.powerMenuOpen ? "#f6c177" : "#e0def4"
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.powerMenuOpen = !root.powerMenuOpen
                     }
                 }
             }
