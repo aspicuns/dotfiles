@@ -60,13 +60,15 @@ ShellRoot {
 
     Process {
         id: batProc
-        command: ["sh", "-c", "printf '%s %s\\n' \"$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1)\" \"$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1)\""]
+        command: ["sh", "-c", "printf '%s %s %s\\n' \"$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1)\" \"$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1)\" \"$(cat /sys/class/power_supply/AC*/online /sys/class/power_supply/ADP*/online 2>/dev/null | head -n1)\""]
         stdout: SplitParser {
             onRead: data => {
                 const parts = data.trim().split(" ")
                 const b = parseInt(parts[0])
                 if (!isNaN(b)) root.batLevel = b
-                root.batCharging = (parts.length >= 2 && parts[1] === "Charging")
+                const st = parts.length >= 2 ? parts[1] : ""
+                const ac = parts.length >= 3 ? parts[2] === "1" : false
+                root.batCharging = (st === "Charging" || ac)
                 batCanvas.requestPaint()
                 boltCanvas.requestPaint()
             }
@@ -288,7 +290,7 @@ ShellRoot {
 
                         Canvas {
                             id: batCanvas
-                            width: 11
+                            width: 13
                             height: 16
                             anchors.verticalCenter: parent.verticalCenter
                             onPaint: {
@@ -308,26 +310,26 @@ ShellRoot {
 
                                 // Top positive terminal cap (always white)
                                 ctx.fillStyle = "#e0def4"
-                                roundRect(3.5, 0.4, 4, 1.8, 0.7)
+                                roundRect(4.5, 0.4, 4, 1.8, 0.7)
                                 ctx.fill()
 
                                 // Vertical rounded outer shell (always white)
                                 ctx.strokeStyle = "#e0def4"
                                 ctx.lineWidth = 1.2
-                                roundRect(1.1, 2.8, 8.8, 12.4, 2.2)
+                                roundRect(1.2, 2.8, 10.6, 12.4, 2.4)
                                 ctx.stroke()
 
-                                // Inner fill bottom-up in 10% steps; red when <= 20%
+                                // Inner fill bottom-up in 10% steps with generous inner padding; red when <= 20%
                                 const steps = Math.max(0, Math.min(10, Math.ceil(root.batLevel / 10)))
                                 if (steps > 0) {
-                                    const ix = 2.7
-                                    const iy = 4.4
-                                    const iw = 5.6
-                                    const maxH = 9.2
+                                    const ix = 3.4
+                                    const iy = 5.0
+                                    const iw = 6.2
+                                    const maxH = 8.0
                                     const fillH = maxH * (steps / 10.0)
                                     const fillY = iy + (maxH - fillH)
                                     ctx.fillStyle = (root.batLevel <= 20) ? "#eb6f92" : "#e0def4"
-                                    roundRect(ix, fillY, iw, fillH, 0.9)
+                                    roundRect(ix, fillY, iw, fillH, 1.0)
                                     ctx.fill()
                                 }
                             }
@@ -347,6 +349,7 @@ ShellRoot {
                             width: 8
                             height: 12
                             anchors.verticalCenter: parent.verticalCenter
+                            onVisibleChanged: if (visible) requestPaint()
                             onPaint: {
                                 const ctx = getContext("2d")
                                 ctx.clearRect(0, 0, width, height)
