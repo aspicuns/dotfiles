@@ -235,8 +235,10 @@ hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = tr
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
 
 -- Screenshots via grim + slurp + wl-copy
-hl.bind("Print",         hl.dsp.exec_cmd([[sh -c 'geom=$(slurp) || exit 0; dir=~/Pictures/Screenshots; mkdir -p "$dir"; f="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"; grim -g "$geom" "$f" && wl-copy < "$f" && notify-send "screenshot" "saved & copied"']]))
-hl.bind("SHIFT + Print", hl.dsp.exec_cmd([[sh -c 'dir=~/Pictures/Screenshots; mkdir -p "$dir"; f="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"; grim "$f" && wl-copy < "$f" && notify-send "screenshot" "fullscreen saved"']]))
+local regionShot = [[sh -c 'geom=$(slurp) || exit 0; dir=~/Pictures/Screenshots; mkdir -p "$dir"; f="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"; grim -g "$geom" "$f" && wl-copy < "$f" && notify-send "screenshot" "saved & copied"']]
+hl.bind("Print",                hl.dsp.exec_cmd(regionShot))
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd(regionShot))
+hl.bind("SHIFT + Print",        hl.dsp.exec_cmd([[sh -c 'dir=~/Pictures/Screenshots; mkdir -p "$dir"; f="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"; grim "$f" && wl-copy < "$f" && notify-send "screenshot" "fullscreen saved"']]))
 
 --------------------------------
 ---- WINDOWS AND WORKSPACES ----
