@@ -160,11 +160,16 @@ hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))
 -- Floating toggle (70% centered)
 hl.bind(mainMod .. " + space", hl.dsp.exec_cmd(binDir .. "/float-toggle.sh"))
 
--- Clipboard history, power profile, caffeine, night light
+-- Clipboard history, power profile, caffeine, night light, stage 2 helpers
 hl.bind(mainMod .. " + V",         hl.dsp.exec_cmd(binDir .. "/cliphist-rofi.sh"))
 hl.bind(mainMod .. " + P",         hl.dsp.exec_cmd(binDir .. "/power-profile.sh cycle"))
 hl.bind(mainMod .. " + SHIFT + C", hl.dsp.exec_cmd(binDir .. "/caffeine-toggle.sh"))
 hl.bind(mainMod .. " + G",         hl.dsp.exec_cmd([[sh -c 'pgrep -x hyprsunset >/dev/null && pkill -x hyprsunset || (hyprsunset -t 4500 &)']]))
+hl.bind(mainMod .. " + N",         hl.dsp.exec_cmd(binDir .. "/scratchpad.sh"))
+hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd(binDir .. "/ocr.sh"))
+hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd(binDir .. "/screen-record.sh"))
+hl.bind(mainMod .. " + D",         hl.dsp.exec_cmd(binDir .. "/dict-rofi.sh"))
+hl.bind(mainMod .. " + equal",     hl.dsp.exec_cmd([[rofi -show calc -modi calc -no-show-match -no-sort -calc-command "echo -n '{result}' | wl-copy"]]))
 
 -- Focus with arrow keys
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
