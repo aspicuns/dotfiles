@@ -182,6 +182,8 @@ end
 hl.bind("XF86TouchpadToggle",    function() setTouchpad(not touchpadEnabled) end)
 hl.bind("XF86TouchpadOn",        function() setTouchpad(true) end)
 hl.bind("XF86TouchpadOff",       function() setTouchpad(false) end)
+hl.bind("F21",                   function() setTouchpad(not touchpadEnabled) end)
+hl.bind("F22",                   function() setTouchpad(not touchpadEnabled) end)
 hl.bind(mainMod .. " + F9",      function() setTouchpad(not touchpadEnabled) end)
 
 -- Focus with arrow keys
