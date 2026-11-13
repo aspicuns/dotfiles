@@ -36,6 +36,8 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("hypridle")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
+    hl.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 0")
+    hl.exec_cmd("powerprofilesctl set balanced")
 end)
 
 -------------------------------
@@ -128,9 +130,10 @@ hl.animation({ leaf = "zoomFactor", enabled = true, speed = 2.5, bezier = "zoomE
 ---------------
 hl.config({
     input = {
-        kb_layout    = "tr",
-        follow_mouse = 1,
-        sensitivity  = 0,
+        kb_layout          = "tr",
+        numlock_by_default = true,
+        follow_mouse       = 1,
+        sensitivity        = 0,
 
         touchpad = {
             natural_scroll = true,
