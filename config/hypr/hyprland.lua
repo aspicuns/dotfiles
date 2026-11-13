@@ -192,11 +192,15 @@ hl.bind("F21",                   function() setTouchpad(not touchpadEnabled) end
 hl.bind("F22",                   function() setTouchpad(not touchpadEnabled) end)
 hl.bind(mainMod .. " + F9",      function() setTouchpad(not touchpadEnabled) end)
 
--- Focus with arrow keys
+-- Focus with arrow keys & Alt+Tab window switch
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
 hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }))
 hl.bind(mainMod .. " + up",    hl.dsp.focus({ direction = "up" }))
 hl.bind(mainMod .. " + down",  hl.dsp.focus({ direction = "down" }))
+hl.bind("ALT + Tab", function()
+    hl.dispatch(hl.dsp.focus({ last = true }))
+    hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top" }))
+end)
 
 -- Workspaces 1-10
 for i = 1, 10 do
