@@ -1,0 +1,11 @@
+# Never commit secrets, keys, caches, or runtime artifacts
+*.kdbx
+*.pem
+*.key
+.env
+.env.*
+*secret*
+*token*
+*.log
+cache/
+.DS_Store
