@@ -169,6 +169,7 @@ hl.bind(mainMod .. " + V",         hl.dsp.exec_cmd(binDir .. "/cliphist-rofi.sh"
 hl.bind(mainMod .. " + P",         hl.dsp.exec_cmd(binDir .. "/power-profile.sh cycle"))
 hl.bind(mainMod .. " + SHIFT + C", hl.dsp.exec_cmd(binDir .. "/caffeine-toggle.sh"))
 hl.bind(mainMod .. " + G",         hl.dsp.exec_cmd([[sh -c 'pgrep -x hyprsunset >/dev/null && pkill -x hyprsunset || (hyprsunset -t 4500 &)']]))
+hl.bind(mainMod .. " + W",         hl.dsp.exec_cmd(binDir .. "/wallpaper-rofi.sh"))
 hl.bind(mainMod .. " + N",         hl.dsp.exec_cmd(binDir .. "/scratchpad.sh"))
 hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd(binDir .. "/ocr.sh"))
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd(binDir .. "/screen-record.sh"))
