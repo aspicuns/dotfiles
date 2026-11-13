@@ -242,22 +242,11 @@ hl.window_rule({
     no_focus = true,
 })
 
--- Centered 70% floating helpers
-local floatingHelpers = {
-    "io.missioncenter.MissionCenter",
-    "blueman-manager",
-    "thunar",
-    "org.keepassxc.KeePassXC",
-    "imv",
-    "org.gnome.FileRoller",
-}
-
-for _, cls in ipairs(floatingHelpers) do
-    hl.window_rule({
-        name   = "float-" .. cls,
-        match  = { class = cls },
-        float  = true,
-        size   = "(monitor_w*0.7) (monitor_h*0.7)",
-        center = true,
-    })
-end
+-- Open every new window floating (70% centered); press SUPER + Space to tile
+hl.window_rule({
+    name   = "float-all-default",
+    match  = { class = ".*", fullscreen = false },
+    float  = true,
+    size   = "(monitor_w*0.7) (monitor_h*0.7)",
+    center = true,
+})
