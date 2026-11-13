@@ -10,7 +10,7 @@ ShellRoot {
 
     property string volText: "vol --"
     property string batText: "bat --"
-    property string powerMode: "balanced"
+    property string powerMode: "eco"
     property string clockText: Qt.formatDateTime(new Date(), "hh:mm")
     property bool powerMenuOpen: false
 
@@ -196,10 +196,10 @@ ShellRoot {
     // Power Profile Card Popup
     PopupWindow {
         anchor.window: bar
-        anchor.rect.x: bar.width - 280
+        anchor.rect.x: bar.width - 240
         anchor.rect.y: bar.height + 6
-        implicitWidth: 280
-        implicitHeight: 108
+        implicitWidth: 240
+        implicitHeight: 74
         visible: root.powerMenuOpen
         color: "transparent"
 
@@ -217,9 +217,8 @@ ShellRoot {
 
                 Repeater {
                     model: [
-                        { id: "eco",         label: "eco          60hz • silent" },
-                        { id: "balanced",    label: "balanced    144hz • intel" },
-                        { id: "performance", label: "performance 144hz • 3050ti" }
+                        { id: "eco",         label: "eco          silent" },
+                        { id: "performance", label: "performance  max" }
                     ]
                     Text {
                         required property var modelData

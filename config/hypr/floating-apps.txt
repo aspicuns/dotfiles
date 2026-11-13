@@ -23,6 +23,7 @@
 # org.pwmt.zathura
 # qt6ct
 # rustdesk
+steam
 # TelegramDesktop
 # thunar
 # timeshift-gtk
