@@ -259,6 +259,14 @@ hl.window_rule({
     no_focus = true,
 })
 
+-- Steam toast notifications: keep native size/corner, never steal focus
+hl.window_rule({
+    name             = "steam-notifications",
+    match            = { class = "steam", title = "^notificationtoasts.*" },
+    float            = true,
+    no_initial_focus = true,
+})
+
 -- Load floating rules from ~/.config/hypr/floating-apps.txt
 local floatListPath = os.getenv("HOME") .. "/.config/hypr/floating-apps.txt"
 local floatFile = io.open(floatListPath, "r")
@@ -267,9 +275,13 @@ if floatFile then
         local cls = line:match("^%s*([^#%s][^#]*)")
         if cls then
             cls = cls:gsub("%s+$", "")
+            local matchTbl = { class = cls }
+            if cls == "steam" then
+                matchTbl.title = "^(?!notificationtoasts).*"
+            end
             hl.window_rule({
                 name   = "float-" .. cls:gsub("[^%w_-]", "_"),
-                match  = { class = cls },
+                match  = matchTbl,
                 float  = true,
                 size   = "(monitor_w*0.7) (monitor_h*0.7)",
                 center = true,
