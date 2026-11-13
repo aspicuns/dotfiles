@@ -1,0 +1,30 @@
+# Remove '#' to open an app floating (70% centered) by default.
+# Run `hyprctl reload` after editing.
+
+# Alacritty
+# Antigravity
+# blueman-adapters
+# blueman-manager
+# brave-browser
+# com.github.johnfactotum.Foliate
+# com.github.wwmm.easyeffects
+# dev.zed.Zed
+# imv
+# io.github.celluloid_player.Celluloid
+# io.missioncenter.MissionCenter
+# losslesscut
+# lstopo
+# md.obsidian.Obsidian
+# mpv
+# nvtop
+# ONLYOFFICE
+# org.gnome.FileRoller
+# org.keepassxc.KeePassXC
+# org.pwmt.zathura
+# qt6ct
+# rustdesk
+# TelegramDesktop
+# thunar
+# timeshift-gtk
+# vesktop
+# yazi

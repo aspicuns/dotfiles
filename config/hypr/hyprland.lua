@@ -242,11 +242,22 @@ hl.window_rule({
     no_focus = true,
 })
 
--- Open every new window floating (70% centered); press SUPER + Space to tile
-hl.window_rule({
-    name   = "float-all-default",
-    match  = { class = ".*", fullscreen = false },
-    float  = true,
-    size   = "(monitor_w*0.7) (monitor_h*0.7)",
-    center = true,
-})
+-- Load floating rules from ~/.config/hypr/floating-apps.txt
+local floatListPath = os.getenv("HOME") .. "/.config/hypr/floating-apps.txt"
+local floatFile = io.open(floatListPath, "r")
+if floatFile then
+    for line in floatFile:lines() do
+        local cls = line:match("^%s*([^#%s][^#]*)")
+        if cls then
+            cls = cls:gsub("%s+$", "")
+            hl.window_rule({
+                name   = "float-" .. cls:gsub("[^%w_-]", "_"),
+                match  = { class = cls, fullscreen = false },
+                float  = true,
+                size   = "(monitor_w*0.7) (monitor_h*0.7)",
+                center = true,
+            })
+        end
+    end
+    floatFile:close()
+end
