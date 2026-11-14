@@ -10,11 +10,75 @@ ShellRoot {
 
     property int volLevel: 0
     property bool volMuted: false
+    property bool volReady: false
     property int batLevel: 100
     property bool batCharging: false
     property string powerMode: "eco"
     property string clockText: Qt.formatDateTime(new Date(), "hh:mm")
     property bool powerMenuOpen: false
+    property bool osdVisible: false
+    property string osdKind: "vol"
+    property int osdValue: 0
+    property bool osdMuted: false
+
+    function triggerOsd(kind, val, muted) {
+        root.osdKind = kind
+        root.osdValue = val
+        root.osdMuted = muted
+        root.osdVisible = true
+        osdTimer.restart()
+        osdIconCanvas.requestPaint()
+    }
+
+    function drawSpeaker(ctx, level, muted) {
+        ctx.fillStyle = "#e0def4"
+        ctx.strokeStyle = "#e0def4"
+        ctx.lineWidth = 1.4
+        ctx.lineCap = "round"
+
+        ctx.beginPath()
+        ctx.moveTo(1, 5)
+        ctx.lineTo(4, 5)
+        ctx.lineTo(8, 1.5)
+        ctx.lineTo(8, 12.5)
+        ctx.lineTo(4, 9)
+        ctx.lineTo(1, 9)
+        ctx.closePath()
+        ctx.fill()
+
+        if (muted || level === 0) {
+            ctx.strokeStyle = "#6e6a86"
+            ctx.beginPath()
+            ctx.moveTo(11, 4.5)
+            ctx.lineTo(16, 9.5)
+            ctx.moveTo(16, 4.5)
+            ctx.lineTo(11, 9.5)
+            ctx.stroke()
+        } else {
+            if (level >= 1) {
+                ctx.beginPath()
+                ctx.arc(8.5, 7, 3.0, -0.7, 0.7)
+                ctx.stroke()
+            }
+            if (level > 33) {
+                ctx.beginPath()
+                ctx.arc(8.5, 7, 5.5, -0.75, 0.75)
+                ctx.stroke()
+            }
+            if (level > 66) {
+                ctx.beginPath()
+                ctx.arc(8.5, 7, 8.0, -0.8, 0.8)
+                ctx.stroke()
+            }
+        }
+    }
+
+    Timer {
+        id: osdTimer
+        interval: 1400
+        repeat: false
+        onTriggered: root.osdVisible = false
+    }
 
     Timer {
         interval: 2000
@@ -50,9 +114,13 @@ ShellRoot {
                 if (parts.length >= 2) {
                     const v = parseInt(parts[0])
                     const m = parseInt(parts[1]) === 1
-                    if (!isNaN(v)) root.volLevel = v
+                    const nextVol = !isNaN(v) ? v : root.volLevel
+                    const changed = root.volReady && (nextVol !== root.volLevel || m !== root.volMuted)
+                    root.volLevel = nextVol
                     root.volMuted = m
+                    root.volReady = true
                     volCanvas.requestPaint()
+                    if (changed) root.triggerOsd("vol", root.volLevel, root.volMuted)
                 }
             }
         }
@@ -88,6 +156,24 @@ ShellRoot {
     }
 
     Process { id: actionProc }
+
+    Process {
+        id: brightProc
+        command: ["sh", "-c", "brightnessctl -m | awk -F, '{gsub(/%/, \"\", $4); print $4}'"]
+        stdout: SplitParser {
+            onRead: data => {
+                const b = parseInt(data.trim())
+                if (!isNaN(b)) root.triggerOsd("bright", b, false)
+            }
+        }
+    }
+
+    IpcHandler {
+        target: "osd"
+        function brightness(): void {
+            brightProc.running = true
+        }
+    }
 
     PanelWindow {
         id: bar
@@ -213,47 +299,7 @@ ShellRoot {
                             onPaint: {
                                 const ctx = getContext("2d")
                                 ctx.clearRect(0, 0, width, height)
-                                ctx.fillStyle = "#e0def4"
-                                ctx.strokeStyle = "#e0def4"
-                                ctx.lineWidth = 1.4
-                                ctx.lineCap = "round"
-
-                                // Speaker body + cone
-                                ctx.beginPath()
-                                ctx.moveTo(1, 5)
-                                ctx.lineTo(4, 5)
-                                ctx.lineTo(8, 1.5)
-                                ctx.lineTo(8, 12.5)
-                                ctx.lineTo(4, 9)
-                                ctx.lineTo(1, 9)
-                                ctx.closePath()
-                                ctx.fill()
-
-                                if (root.volMuted || root.volLevel === 0) {
-                                    ctx.strokeStyle = "#6e6a86"
-                                    ctx.beginPath()
-                                    ctx.moveTo(11, 4.5)
-                                    ctx.lineTo(16, 9.5)
-                                    ctx.moveTo(16, 4.5)
-                                    ctx.lineTo(11, 9.5)
-                                    ctx.stroke()
-                                } else {
-                                    if (root.volLevel >= 1) {
-                                        ctx.beginPath()
-                                        ctx.arc(8.5, 7, 3.0, -0.7, 0.7)
-                                        ctx.stroke()
-                                    }
-                                    if (root.volLevel > 33) {
-                                        ctx.beginPath()
-                                        ctx.arc(8.5, 7, 5.5, -0.75, 0.75)
-                                        ctx.stroke()
-                                    }
-                                    if (root.volLevel > 66) {
-                                        ctx.beginPath()
-                                        ctx.arc(8.5, 7, 8.0, -0.8, 0.8)
-                                        ctx.stroke()
-                                    }
-                                }
+                                root.drawSpeaker(ctx, root.volLevel, root.volMuted)
                             }
                         }
 
@@ -420,6 +466,91 @@ ShellRoot {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    // Volume & Brightness OSD
+    PanelWindow {
+        id: osdWindow
+        anchors {
+            bottom: true
+        }
+        margins {
+            bottom: 68
+        }
+        implicitWidth: 232
+        implicitHeight: 40
+        exclusionMode: ExclusionMode.Ignore
+        visible: root.osdVisible
+        color: "transparent"
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 12
+            color: "#e6060608"
+            border.width: 1
+            border.color: "#2e2e34"
+
+            Row {
+                anchors.centerIn: parent
+                spacing: 10
+
+                Canvas {
+                    id: osdIconCanvas
+                    width: 18
+                    height: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    onPaint: {
+                        const ctx = getContext("2d")
+                        ctx.clearRect(0, 0, width, height)
+                        if (root.osdKind === "vol") {
+                            root.drawSpeaker(ctx, root.osdValue, root.osdMuted)
+                        } else {
+                            const cx = 9
+                            const cy = 7
+                            ctx.strokeStyle = "#e0def4"
+                            ctx.fillStyle = "#e0def4"
+                            ctx.lineWidth = 1.4
+                            ctx.lineCap = "round"
+                            ctx.beginPath()
+                            ctx.arc(cx, cy, 2.7, 0, Math.PI * 2)
+                            ctx.fill()
+                            for (let i = 0; i < 8; i++) {
+                                const a = i * Math.PI / 4
+                                ctx.beginPath()
+                                ctx.moveTo(cx + Math.cos(a) * 4.5, cy + Math.sin(a) * 4.5)
+                                ctx.lineTo(cx + Math.cos(a) * 6.3, cy + Math.sin(a) * 6.3)
+                                ctx.stroke()
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: 130
+                    height: 5
+                    radius: 2.5
+                    color: "#2e2e34"
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Rectangle {
+                        width: parent.width * Math.max(0, Math.min(100, root.osdValue)) / 100
+                        height: parent.height
+                        radius: parent.radius
+                        color: (root.osdKind === "vol" && root.osdMuted) ? "#6e6a86" : "#f6c177"
+                    }
+                }
+
+                Text {
+                    width: 36
+                    horizontalAlignment: Text.AlignRight
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: (root.osdKind === "vol" && root.osdMuted) ? "mute" : root.osdValue + "%"
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 12
+                    color: (root.osdKind === "vol" && root.osdMuted) ? "#6e6a86" : "#e0def4"
                 }
             }
         }
