@@ -576,8 +576,8 @@ ShellRoot {
                     Text {
                         anchors.centerIn: parent
                         text: {
-                            const months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
-                                            "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+                            const months = ["January", "February", "March", "April", "May", "June",
+                                            "July", "August", "September", "October", "November", "December"]
                             return months[root.calMonth] + " " + root.calYear
                         }
                         font.family: "JetBrainsMono Nerd Font"
@@ -616,7 +616,7 @@ ShellRoot {
                     columnSpacing: 0
 
                     Repeater {
-                        model: ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"]
+                        model: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
                         Text {
                             required property string modelData
                             width: 32
