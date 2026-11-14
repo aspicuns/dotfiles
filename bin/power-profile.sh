@@ -11,14 +11,22 @@ if [ "$mode" = "cycle" ]; then
     esac
 fi
 
+apply_cpu_limit() {
+    if [ -x /usr/local/bin/cpu-power-limit ]; then
+        sudo -n /usr/local/bin/cpu-power-limit "$1" >/dev/null 2>&1 || true
+    fi
+}
+
 case "$mode" in
     eco|power-saver)
         powerprofilesctl set power-saver
-        notify-send "power" "eco (silent)"
+        apply_cpu_limit eco
+        [ "${POWER_QUIET:-0}" = "1" ] || notify-send "power" "eco (silent)"
         ;;
     performance)
         powerprofilesctl set performance
-        notify-send "power" "performance (max)"
+        apply_cpu_limit performance
+        [ "${POWER_QUIET:-0}" = "1" ] || notify-send "power" "performance (max)"
         ;;
     *)
         echo "usage: $0 [eco|performance|cycle]" >&2

@@ -37,7 +37,7 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
     hl.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 0")
-    hl.exec_cmd("powerprofilesctl set power-saver")
+    hl.exec_cmd("POWER_QUIET=1 " .. binDir .. "/power-profile.sh eco")
     hl.exec_cmd("easyeffects --service-mode")
 end)
 
