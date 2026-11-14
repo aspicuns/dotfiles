@@ -461,8 +461,8 @@ ShellRoot {
 
         Rectangle {
             anchors.fill: parent
-            radius: 8
-            color: "#dd060608"
+            radius: 12
+            color: "#cc060608"
             border.width: 1
             border.color: "#2e2e34"
 
@@ -482,7 +482,7 @@ ShellRoot {
                         text: (active ? "[*] " : "[ ] ") + modelData.label
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 12
-                        color: active ? "#eae6df" : "#6e6a86"
+                        color: active ? "#f6c177" : "#6e6a86"
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
@@ -512,8 +512,8 @@ ShellRoot {
 
         Rectangle {
             anchors.fill: parent
-            radius: 10
-            color: "#dd060608"
+            radius: 12
+            color: "#cc060608"
             border.width: 1
             border.color: "#2e2e34"
 
