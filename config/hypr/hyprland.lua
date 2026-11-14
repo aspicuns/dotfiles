@@ -38,6 +38,7 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
     hl.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 0")
     hl.exec_cmd("powerprofilesctl set power-saver")
+    hl.exec_cmd("easyeffects --service-mode")
 end)
 
 -------------------------------
@@ -178,13 +179,19 @@ hl.bind(mainMod .. " + D",         hl.dsp.exec_cmd(binDir .. "/dict-rofi.sh"))
 hl.bind(mainMod .. " + ALT + C",   hl.dsp.exec_cmd([[rofi -show calc -modi calc -no-show-match -no-sort -calc-command "echo -n '{result}' | wl-copy"]]))
 
 -- Touchpad toggle (Fn key + SUPER + F9)
-local touchpadEnabled = true
-local function setTouchpad(state)
+local touchpadEnabled = false
+local function applyTouchpad(state)
     touchpadEnabled = state
     hl.device({ name = "elan0412:01-04f3:3162-touchpad", enabled = state })
     hl.device({ name = "etps/2-elantech-touchpad", enabled = state })
+end
+
+local function setTouchpad(state)
+    applyTouchpad(state)
     hl.exec_cmd("notify-send 'touchpad' '" .. (state and "on" or "off") .. "'")
 end
+
+applyTouchpad(false)
 
 hl.bind("XF86TouchpadToggle",    function() setTouchpad(not touchpadEnabled) end)
 hl.bind("XF86TouchpadOn",        function() setTouchpad(true) end)
