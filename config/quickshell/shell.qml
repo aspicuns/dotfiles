@@ -15,7 +15,12 @@ ShellRoot {
     property bool batCharging: false
     property string powerMode: "eco"
     property string clockText: Qt.formatDateTime(new Date(), "hh:mm")
+    property string fullClockText: Qt.formatDateTime(new Date(), "hh:mm:ss")
+    property string fullDateText: Qt.formatDateTime(new Date(), "dd MMMM yyyy, dddd")
+    property int calYear: (new Date()).getFullYear()
+    property int calMonth: (new Date()).getMonth()
     property bool powerMenuOpen: false
+    property bool clockMenuOpen: false
     property bool osdVisible: false
     property string osdKind: "vol"
     property int osdValue: 0
@@ -81,12 +86,15 @@ ShellRoot {
     }
 
     Timer {
-        interval: 2000
+        interval: root.clockMenuOpen ? 1000 : 2000
         running: true
         repeat: true
         triggeredOnStart: true
         onTriggered: {
-            clockText = Qt.formatDateTime(new Date(), "hh:mm")
+            const now = new Date()
+            clockText = Qt.formatDateTime(now, "hh:mm")
+            fullClockText = Qt.formatDateTime(now, "hh:mm:ss")
+            fullDateText = Qt.formatDateTime(now, "dd MMMM yyyy, dddd")
             volProc.running = true
             batProc.running = true
             powerProc.running = true
@@ -272,6 +280,22 @@ ShellRoot {
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 13
                 color: "#e0def4"
+                MouseArea {
+                    anchors.fill: parent
+                    anchors.margins: -4
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        root.powerMenuOpen = false
+                        if (!root.clockMenuOpen) {
+                            const now = new Date()
+                            root.calYear = now.getFullYear()
+                            root.calMonth = now.getMonth()
+                            root.fullClockText = Qt.formatDateTime(now, "hh:mm:ss")
+                            root.fullDateText = Qt.formatDateTime(now, "dd MMMM yyyy, dddd")
+                        }
+                        root.clockMenuOpen = !root.clockMenuOpen
+                    }
+                }
             }
 
             // Right: dynamic speaker + volume% & vertical rounded battery + battery%
@@ -414,7 +438,10 @@ ShellRoot {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.powerMenuOpen = !root.powerMenuOpen
+                        onClicked: {
+                            root.clockMenuOpen = false
+                            root.powerMenuOpen = !root.powerMenuOpen
+                        }
                     }
                 }
             }
@@ -423,6 +450,7 @@ ShellRoot {
 
     // Power Profile Card Popup
     PopupWindow {
+        id: powerPopup
         anchor.window: bar
         anchor.rect.x: bar.width - 240
         anchor.rect.y: bar.height + 6
@@ -468,6 +496,182 @@ ShellRoot {
                     }
                 }
             }
+        }
+    }
+
+    // Clock & Calendar Popup
+    PopupWindow {
+        id: clockPopup
+        anchor.window: bar
+        anchor.rect.x: Math.round((bar.width - 252) / 2)
+        anchor.rect.y: bar.height + 6
+        implicitWidth: 252
+        implicitHeight: 248
+        visible: root.clockMenuOpen
+        color: "transparent"
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 10
+            color: "#dd060608"
+            border.width: 1
+            border.color: "#2e2e34"
+
+            Column {
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 8
+
+                Text {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: root.fullClockText
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 22
+                    font.bold: true
+                    color: "#e0def4"
+                }
+
+                Text {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: root.fullDateText
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 11
+                    color: "#6e6a86"
+                }
+
+                Rectangle {
+                    width: parent.width
+                    height: 1
+                    color: "#2e2e34"
+                }
+
+                Item {
+                    width: parent.width
+                    height: 20
+
+                    Text {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "<"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 13
+                        color: "#e0def4"
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.margins: -4
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (root.calMonth === 0) {
+                                    root.calMonth = 11
+                                    root.calYear -= 1
+                                } else {
+                                    root.calMonth -= 1
+                                }
+                            }
+                        }
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: {
+                            const months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+                                            "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+                            return months[root.calMonth] + " " + root.calYear
+                        }
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 12
+                        font.bold: true
+                        color: "#e0def4"
+                    }
+
+                    Text {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: ">"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 13
+                        color: "#e0def4"
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.margins: -4
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (root.calMonth === 11) {
+                                    root.calMonth = 0
+                                    root.calYear += 1
+                                } else {
+                                    root.calMonth += 1
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Grid {
+                    width: parent.width
+                    columns: 7
+                    rowSpacing: 3
+                    columnSpacing: 0
+
+                    Repeater {
+                        model: ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"]
+                        Text {
+                            required property string modelData
+                            width: 32
+                            height: 18
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            text: modelData
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 10
+                            color: "#6e6a86"
+                        }
+                    }
+
+                    Repeater {
+                        model: {
+                            const firstDay = new Date(root.calYear, root.calMonth, 1).getDay()
+                            const startOffset = (firstDay + 6) % 7 // Monday-first
+                            const daysInMonth = new Date(root.calYear, root.calMonth + 1, 0).getDate()
+                            const now = new Date()
+                            const isCurMonth = (now.getFullYear() === root.calYear && now.getMonth() === root.calMonth)
+                            const today = now.getDate()
+                            const cells = []
+                            for (let i = 0; i < startOffset; i++) cells.push({ day: "", isToday: false })
+                            for (let d = 1; d <= daysInMonth; d++) cells.push({ day: String(d), isToday: isCurMonth && d === today })
+                            return cells
+                        }
+                        Rectangle {
+                            required property var modelData
+                            width: 32
+                            height: 20
+                            radius: 5
+                            color: modelData.isToday ? "#f6c177" : "transparent"
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData.day
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 11
+                                font.bold: modelData.isToday
+                                color: modelData.isToday ? "#060608" : "#e0def4"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Close popups when clicking outside or pressing Escape
+    HyprlandFocusGrab {
+        windows: [bar, powerPopup, clockPopup]
+        active: root.powerMenuOpen || root.clockMenuOpen
+        onCleared: {
+            root.powerMenuOpen = false
+            root.clockMenuOpen = false
         }
     }
 
