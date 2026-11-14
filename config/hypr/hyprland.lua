@@ -177,6 +177,9 @@ hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd(binDir .. "/ocr.sh"))
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd(binDir .. "/screen-record.sh"))
 hl.bind(mainMod .. " + D",         hl.dsp.exec_cmd(binDir .. "/dict-rofi.sh"))
 hl.bind(mainMod .. " + ALT + C",   hl.dsp.exec_cmd([[rofi -show calc -modi calc -no-show-match -no-sort -calc-command "echo -n '{result}' | wl-copy"]]))
+hl.bind(mainMod .. " + L",         hl.dsp.exec_cmd("loginctl lock-session"))
+hl.bind(mainMod .. " + F4",        hl.dsp.exec_cmd(binDir .. "/power-menu.sh"))
+hl.bind("switch:on:Lid Switch",    hl.dsp.exec_cmd("loginctl lock-session"), { locked = true })
 
 -- Touchpad toggle (Fn key + SUPER + F9)
 local touchpadEnabled = false
