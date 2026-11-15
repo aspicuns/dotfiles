@@ -55,6 +55,7 @@ user_services=(
     wireplumber.service
     hyprpolkitagent.service
     xdg-user-dirs.service
+    systemd-tmpfiles-clean.timer
 )
 
 for svc in "${user_services[@]}"; do
