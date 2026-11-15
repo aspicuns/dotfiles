@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
 
@@ -333,10 +334,36 @@ ShellRoot {
         }
     }
 
+    Process {
+        id: capsProc
+        command: ["sh", "-c", "grep -q '^1$' /sys/class/leds/*::capslock/brightness 2>/dev/null && echo 1 || echo 0"]
+        stdout: SplitParser {
+            onRead: data => {
+                root.triggerOsd("caps", data.trim() === "1" ? 1 : 0, false)
+            }
+        }
+    }
+
+    Process {
+        id: numProc
+        command: ["sh", "-c", "grep -q '^1$' /sys/class/leds/*::numlock/brightness 2>/dev/null && echo 1 || echo 0"]
+        stdout: SplitParser {
+            onRead: data => {
+                root.triggerOsd("num", data.trim() === "1" ? 1 : 0, false)
+            }
+        }
+    }
+
     IpcHandler {
         target: "osd"
         function brightness(): void {
             brightProc.running = true
+        }
+        function capslock(): void {
+            capsProc.running = true
+        }
+        function numlock(): void {
+            numProc.running = true
         }
     }
 
@@ -1663,9 +1690,10 @@ ShellRoot {
         }
     }
 
-    // Volume & Brightness OSD
+    // Volume, Brightness, CapsLock & NumLock OSD
     PanelWindow {
         id: osdWindow
+        WlrLayershell.layer: WlrLayer.Overlay
         anchors {
             bottom: true
         }
@@ -1699,6 +1727,41 @@ ShellRoot {
                         ctx.clearRect(0, 0, width, height)
                         if (root.osdKind === "vol") {
                             root.drawSpeaker(ctx, root.osdValue, root.osdMuted)
+                        } else if (root.osdKind === "caps") {
+                            const c = root.osdValue === 1 ? "#f6c177" : "#6e6a86"
+                            ctx.strokeStyle = c
+                            ctx.lineWidth = 1.5
+                            ctx.lineCap = "round"
+                            ctx.lineJoin = "round"
+                            ctx.beginPath()
+                            ctx.moveTo(9, 1.5)
+                            ctx.lineTo(14.5, 6.5)
+                            ctx.lineTo(11.5, 6.5)
+                            ctx.lineTo(11.5, 9.5)
+                            ctx.lineTo(6.5, 9.5)
+                            ctx.lineTo(6.5, 6.5)
+                            ctx.lineTo(3.5, 6.5)
+                            ctx.closePath()
+                            ctx.stroke()
+                            ctx.beginPath()
+                            ctx.moveTo(5.5, 12.2)
+                            ctx.lineTo(12.5, 12.2)
+                            ctx.stroke()
+                        } else if (root.osdKind === "num") {
+                            const c = root.osdValue === 1 ? "#f6c177" : "#6e6a86"
+                            ctx.strokeStyle = c
+                            ctx.lineWidth = 1.5
+                            ctx.lineCap = "round"
+                            ctx.beginPath()
+                            ctx.moveTo(6.5, 2)
+                            ctx.lineTo(5.5, 12)
+                            ctx.moveTo(12.5, 2)
+                            ctx.lineTo(11.5, 12)
+                            ctx.moveTo(3.5, 5)
+                            ctx.lineTo(14.5, 5)
+                            ctx.moveTo(3.5, 9)
+                            ctx.lineTo(14.5, 9)
+                            ctx.stroke()
                         } else {
                             const cx = 9
                             const cy = 7
@@ -1720,18 +1783,34 @@ ShellRoot {
                     }
                 }
 
-                Rectangle {
+                Item {
                     width: 130
-                    height: 5
-                    radius: 2.5
-                    color: "#2e2e34"
+                    height: 16
                     anchors.verticalCenter: parent.verticalCenter
 
                     Rectangle {
-                        width: parent.width * Math.max(0, Math.min(100, root.osdValue)) / 100
-                        height: parent.height
-                        radius: parent.radius
-                        color: (root.osdKind === "vol" && root.osdMuted) ? "#6e6a86" : "#f6c177"
+                        visible: root.osdKind === "vol" || root.osdKind === "bright"
+                        width: parent.width
+                        height: 5
+                        radius: 2.5
+                        color: "#2e2e34"
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        Rectangle {
+                            width: parent.width * Math.max(0, Math.min(100, root.osdValue)) / 100
+                            height: parent.height
+                            radius: parent.radius
+                            color: (root.osdKind === "vol" && root.osdMuted) ? "#6e6a86" : "#f6c177"
+                        }
+                    }
+
+                    Text {
+                        visible: root.osdKind === "caps" || root.osdKind === "num"
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.osdKind === "caps" ? "Caps Lock" : "Num Lock"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 12
+                        color: "#e0def4"
                     }
                 }
 
@@ -1739,10 +1818,14 @@ ShellRoot {
                     width: 36
                     horizontalAlignment: Text.AlignRight
                     anchors.verticalCenter: parent.verticalCenter
-                    text: (root.osdKind === "vol" && root.osdMuted) ? "mute" : root.osdValue + "%"
+                    text: (root.osdKind === "caps" || root.osdKind === "num")
+                          ? (root.osdValue === 1 ? "on" : "off")
+                          : ((root.osdKind === "vol" && root.osdMuted) ? "mute" : root.osdValue + "%")
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 12
-                    color: (root.osdKind === "vol" && root.osdMuted) ? "#6e6a86" : "#e0def4"
+                    color: (root.osdKind === "caps" || root.osdKind === "num")
+                           ? (root.osdValue === 1 ? "#f6c177" : "#6e6a86")
+                           : ((root.osdKind === "vol" && root.osdMuted) ? "#6e6a86" : "#e0def4")
                 }
             }
         }
