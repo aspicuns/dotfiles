@@ -27,7 +27,7 @@ if [ -f "$DOTFILES_DIR/packages.txt" ]; then
 fi
 
 echo "[4/5] Linking dotfiles & fixing script permissions..."
-chmod +x "$DOTFILES_DIR/install-links.sh" "$DOTFILES_DIR"/bin/*.sh
+chmod +x "$DOTFILES_DIR/install-links.sh" "$DOTFILES_DIR"/bin/*.sh "$DOTFILES_DIR"/bin/*.py
 "$DOTFILES_DIR/install-links.sh"
 
 echo "[5/5] Enabling available system & user services..."

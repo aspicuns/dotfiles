@@ -1,9 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 
-if pgrep -x wayvibes >/dev/null 2>&1; then
-    pkill -x wayvibes
-    notify-send "wayvibes" "off"
+MOUSE_DAEMON="$HOME/dotfiles/bin/mouse-vibes.py"
+
+if pgrep -x wayvibes >/dev/null 2>&1 || pgrep -f "mouse-vibes\.py" >/dev/null 2>&1; then
+    pkill -x wayvibes >/dev/null 2>&1 || true
+    pkill -f "mouse-vibes\.py" >/dev/null 2>&1 || true
+    notify-send -h string:x-canonical-private-synchronous:wayvibes "wayvibes" "off"
     exit 0
 fi
 
@@ -19,11 +22,18 @@ fi
 
 wayvibes "$PACK_DIR" --device-name "AT Translated Set 2 keyboard" -v 1.5 >/dev/null 2>&1 &
 disown
+
+if [ -x "$MOUSE_DAEMON" ]; then
+    "$MOUSE_DAEMON" >/dev/null 2>&1 &
+    disown
+fi
+
 sleep 0.2
 
 if pgrep -x wayvibes >/dev/null 2>&1; then
-    notify-send "wayvibes" "on"
+    notify-send -h string:x-canonical-private-synchronous:wayvibes "wayvibes" "on (keyboard + mouse)"
 else
+    pkill -f "mouse-vibes\.py" >/dev/null 2>&1 || true
     notify-send -u critical "wayvibes" "başlatılamadı"
     exit 1
 fi
