@@ -12,12 +12,17 @@ configuration {
     combi-display-format: "{text}";
     drun-display-format: "{name}   <span size='small' alpha='55%'>{exec}</span>";
     font: "JetBrainsMono Nerd Font 10";
+
+    /* Mouse & Keyboard ergonomics */
+    hover-select: true;
+    me-select-entry: "";
+    me-accept-entry: "MousePrimary";
 }
 
 * {
-    bg: #060608;
-    surface: #16161b;
-    border: #383842;
+    bg: #060608cc;
+    surface: #16161bcc;
+    border: #2e2e34;
     fg: #e0def4;
     muted: #6e6a86;
     accent: #f6c177;
@@ -33,7 +38,7 @@ window {
     background-color: @bg;
     border: 1px;
     border-color: @border;
-    border-radius: 8px;
+    border-radius: 12px;
     padding: 12px;
 }
 
@@ -44,7 +49,7 @@ mainbox {
 
 inputbar {
     background-color: @surface;
-    border-radius: 6px;
+    border-radius: 8px;
     padding: 8px 10px;
     spacing: 8px;
     children: [ prompt, entry ];
@@ -79,10 +84,11 @@ listview {
 
 element {
     padding: 7px 10px;
-    border-radius: 6px;
+    border-radius: 8px;
     spacing: 10px;
     background-color: transparent;
     text-color: @fg;
+    cursor: pointer;
 }
 
 element normal.normal,
@@ -96,16 +102,18 @@ element alternate.active {
 element selected.normal,
 element selected.active {
     background-color: @surface;
-    text-color: #eae6df;
+    text-color: @accent;
 }
 
 element-icon {
     size: 22px;
     background-color: transparent;
+    cursor: pointer;
 }
 
 element-text {
     background-color: transparent;
     text-color: inherit;
     vertical-align: 0.5;
+    cursor: pointer;
 }

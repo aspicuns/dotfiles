@@ -11,7 +11,13 @@ files=("$WALL_DIR"/*.{png,jpg,jpeg,webp})
 choice="$(
     for f in "${files[@]}"; do
         printf '%s\0icon\x1f%s\n' "$(basename "$f")" "$f"
-    done | rofi -dmenu -i -show-icons -p "wall"
+    done | rofi -dmenu -i -show-icons -p "wall" \
+        -theme-str '
+            window { width: 840px; }
+            listview { columns: 2; lines: 5; spacing: 8px; }
+            element { padding: 8px 10px; spacing: 12px; }
+            element-icon { size: 64px; }
+        '
 )"
 
 [ -z "$choice" ] && exit 0

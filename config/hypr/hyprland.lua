@@ -39,6 +39,7 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 0")
     hl.exec_cmd("POWER_QUIET=1 " .. binDir .. "/power-profile.sh eco")
     hl.exec_cmd("easyeffects --service-mode")
+    hl.exec_cmd(binDir .. "/mako-fullscreen-sync.sh")
 end)
 
 -------------------------------

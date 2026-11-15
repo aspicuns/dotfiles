@@ -21,6 +21,19 @@ ShellRoot {
     property int calMonth: (new Date()).getMonth()
     property bool powerMenuOpen: false
     property bool clockMenuOpen: false
+    property bool wifiMenuOpen: false
+    property bool btMenuOpen: false
+    property bool wifiEnabled: true
+    property bool wifiConnected: false
+    property string wifiSsid: ""
+    property int wifiSignal: 0
+    property bool wifiScanning: false
+    property var wifiNetworks: []
+    property bool btEnabled: false
+    property bool btConnected: false
+    property string btDeviceName: ""
+    property bool btScanning: false
+    property var btDevices: []
     property bool osdVisible: false
     property string osdKind: "vol"
     property int osdValue: 0
@@ -86,18 +99,22 @@ ShellRoot {
     }
 
     Timer {
-        interval: root.clockMenuOpen ? 1000 : 2000
+        interval: (root.clockMenuOpen || root.wifiMenuOpen || root.btMenuOpen) ? 1000 : 2000
         running: true
         repeat: true
         triggeredOnStart: true
         onTriggered: {
             const now = new Date()
-            clockText = Qt.formatDateTime(now, "hh:mm")
-            fullClockText = Qt.formatDateTime(now, "hh:mm:ss")
-            fullDateText = Qt.formatDateTime(now, "dd MMMM yyyy, dddd")
+            root.clockText = Qt.formatDateTime(now, "hh:mm")
+            root.fullClockText = Qt.formatDateTime(now, "hh:mm:ss")
+            root.fullDateText = Qt.formatDateTime(now, "dd MMMM yyyy, dddd")
             volProc.running = true
             batProc.running = true
             powerProc.running = true
+            wifiProc.running = true
+            btProc.running = true
+            if (root.wifiMenuOpen) wifiListProc.running = true
+            if (root.btMenuOpen) btListProc.running = true
         }
     }
 
@@ -163,7 +180,103 @@ ShellRoot {
         }
     }
 
-    Process { id: actionProc }
+    Process {
+        id: wifiProc
+        command: ["sh", "-c", "w=$(nmcli radio wifi 2>/dev/null || echo \"disabled\"); line=$(nmcli -t -f active,ssid,signal dev wifi list --rescan no 2>/dev/null | grep \"^yes:\" | head -n1); if [ -n \"$line\" ]; then ssid=$(echo \"$line\" | sed \"s/^yes://\" | sed \"s/:[0-9]*$//\"); sig=$(echo \"$line\" | awk -F: \"{print \\$NF}\"); else ssid=\"\"; sig=0; fi; printf \"%s:::%s:::%s\\n\" \"$w\" \"$ssid\" \"$sig\""]
+        stdout: SplitParser {
+            onRead: data => {
+                const parts = data.trim().split(":::")
+                if (parts.length >= 3) {
+                    root.wifiEnabled = (parts[0] === "enabled")
+                    root.wifiSsid = parts[1] || ""
+                    const s = parseInt(parts[2])
+                    root.wifiSignal = !isNaN(s) ? s : 0
+                    root.wifiConnected = (root.wifiEnabled && root.wifiSsid.length > 0)
+                }
+            }
+        }
+    }
+
+    Process {
+        id: wifiToggleProc
+        onExited: (code, status) => {
+            wifiProc.running = true
+            wifiListProc.running = true
+        }
+    }
+
+    Process {
+        id: wifiRescanProc
+        command: ["sh", "-c", "nmcli dev wifi list --rescan yes >/dev/null 2>&1"]
+        onExited: (code, status) => {
+            root.wifiScanning = false
+            wifiProc.running = true
+            wifiListProc.running = true
+        }
+    }
+
+    Process {
+        id: wifiListProc
+        command: ["python3", "-c", "import subprocess, json\ntry:\n    res = subprocess.run(['nmcli', '-t', '-f', 'in-use,ssid,signal,security', 'dev', 'wifi', 'list', '--rescan', 'no'], capture_output=True, text=True, timeout=4)\n    lines = res.stdout.strip().splitlines()\nexcept Exception:\n    lines = []\nnets = {}\nfor line in lines:\n    parts = line.split(':')\n    if len(parts) >= 4:\n        in_use = (parts[0].strip() == '*')\n        security = parts[-1].strip()\n        try:\n            signal = int(parts[-2].strip())\n        except ValueError:\n            signal = 0\n        ssid = ':'.join(parts[1:-2]).replace('\\\\:', ':').strip()\n        if not ssid:\n            continue\n        if ssid not in nets or in_use or signal > nets[ssid]['signal']:\n            nets[ssid] = {'active': in_use, 'ssid': ssid, 'signal': signal, 'security': security, 'secure': (len(security) > 0 and security != '--')}\nsorted_nets = sorted(nets.values(), key=lambda x: (not x['active'], -x['signal']))\nprint(json.dumps(sorted_nets))\n"]
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    root.wifiNetworks = JSON.parse(data.trim())
+                } catch (e) {
+                    root.wifiNetworks = []
+                }
+                root.wifiScanning = false
+            }
+        }
+    }
+
+    Process {
+        id: btProc
+        command: ["sh", "-c", "p=$(bluetoothctl show 2>/dev/null | grep -q \"Powered: yes\" && echo \"on\" || echo \"off\"); c=$(bluetoothctl devices Connected 2>/dev/null | head -n1 | cut -d\" \" -f3-); printf \"%s:::%s\\n\" \"$p\" \"$c\""]
+        stdout: SplitParser {
+            onRead: data => {
+                const parts = data.trim().split(":::")
+                if (parts.length >= 2) {
+                    root.btEnabled = (parts[0] === "on")
+                    root.btDeviceName = parts[1] || ""
+                    root.btConnected = (root.btEnabled && root.btDeviceName.length > 0)
+                }
+            }
+        }
+    }
+
+    Process {
+        id: btToggleProc
+        onExited: (code, status) => {
+            btProc.running = true
+            btListProc.running = true
+        }
+    }
+
+    Process {
+        id: btListProc
+        command: ["python3", "-c", "import subprocess, json\nconn_macs = set()\ntry:\n    res_c = subprocess.run(['bluetoothctl', 'devices', 'Connected'], capture_output=True, text=True, timeout=2)\n    for line in res_c.stdout.strip().splitlines():\n        parts = line.split()\n        if len(parts) >= 2 and parts[0] == 'Device':\n            conn_macs.add(parts[1])\nexcept Exception:\n    pass\ndevs = []\nseen_macs = set()\ntry:\n    res_p = subprocess.run(['bluetoothctl', 'devices', 'Paired'], capture_output=True, text=True, timeout=2)\n    lines = [l for l in res_p.stdout.strip().splitlines() if l.startswith('Device')]\n    if not lines:\n        res_p = subprocess.run(['bluetoothctl', 'devices'], capture_output=True, text=True, timeout=2)\n        lines = [l for l in res_p.stdout.strip().splitlines() if l.startswith('Device')]\n    for line in lines:\n        parts = line.split()\n        if len(parts) >= 2 and parts[0] == 'Device':\n            mac = parts[1]\n            if mac in seen_macs:\n                continue\n            seen_macs.add(mac)\n            name = ' '.join(parts[2:]) if len(parts) > 2 else mac\n            devs.append({'mac': mac, 'name': name, 'connected': (mac in conn_macs)})\nexcept Exception:\n    pass\ndevs.sort(key=lambda x: (not x['connected'], x['name'].lower()))\nprint(json.dumps(devs))\n"]
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    root.btDevices = JSON.parse(data.trim())
+                } catch (e) {
+                    root.btDevices = []
+                }
+                root.btScanning = false
+            }
+        }
+    }
+
+    Process {
+        id: actionProc
+        onExited: (code, status) => {
+            wifiProc.running = true
+            wifiListProc.running = true
+            btProc.running = true
+            btListProc.running = true
+        }
+    }
 
     Process {
         id: brightProc
@@ -286,6 +399,8 @@ ShellRoot {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
                         root.powerMenuOpen = false
+                        root.wifiMenuOpen = false
+                        root.btMenuOpen = false
                         if (!root.clockMenuOpen) {
                             const now = new Date()
                             root.calYear = now.getFullYear()
@@ -298,12 +413,110 @@ ShellRoot {
                 }
             }
 
-            // Right: dynamic speaker + volume% & vertical rounded battery + battery%
+            // Right: dynamic WiFi, Bluetooth, speaker + volume% & vertical rounded battery + battery%
             Row {
                 anchors.right: parent.right
                 anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 14
+
+                // WiFi Item
+                Item {
+                    width: wifiRow.width
+                    height: 20
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Row {
+                        id: wifiRow
+                        anchors.centerIn: parent
+                        spacing: 5
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: {
+                                if (!root.wifiEnabled) return "󰤮"
+                                if (!root.wifiConnected) return "󰤩"
+                                if (root.wifiSignal >= 75) return "󰤨"
+                                if (root.wifiSignal >= 50) return "󰤥"
+                                if (root.wifiSignal >= 25) return "󰤢"
+                                return "󰤟"
+                            }
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 13
+                            color: root.wifiConnected ? "#e0def4" : "#6e6a86"
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.wifiConnected ? (root.wifiSignal + "%") : (root.wifiEnabled ? "--" : "off")
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 12
+                            color: root.wifiConnected ? "#e0def4" : "#6e6a86"
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.clockMenuOpen = false
+                            root.powerMenuOpen = false
+                            root.btMenuOpen = false
+                            root.wifiMenuOpen = !root.wifiMenuOpen
+                            if (root.wifiMenuOpen) {
+                                root.wifiScanning = true
+                                wifiListProc.running = true
+                            }
+                        }
+                    }
+                }
+
+                // Bluetooth Item
+                Item {
+                    width: btRow.width
+                    height: 20
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Row {
+                        id: btRow
+                        anchors.centerIn: parent
+                        spacing: 5
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: !root.btEnabled ? "󰂲" : (root.btConnected ? "󰂱" : "󰂯")
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 13
+                            color: root.btConnected ? "#f6c177" : (root.btEnabled ? "#e0def4" : "#6e6a86")
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: root.btConnected
+                            text: root.btDeviceName
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 12
+                            color: "#e0def4"
+                            elide: Text.ElideRight
+                            width: Math.min(implicitWidth, 60)
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.clockMenuOpen = false
+                            root.powerMenuOpen = false
+                            root.wifiMenuOpen = false
+                            root.btMenuOpen = !root.btMenuOpen
+                            if (root.btMenuOpen) {
+                                root.btScanning = true
+                                btListProc.running = true
+                            }
+                        }
+                    }
+                }
 
                 Item {
                     width: volRow.width
@@ -440,6 +653,8 @@ ShellRoot {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             root.clockMenuOpen = false
+                            root.wifiMenuOpen = false
+                            root.btMenuOpen = false
                             root.powerMenuOpen = !root.powerMenuOpen
                         }
                     }
@@ -665,13 +880,519 @@ ShellRoot {
         }
     }
 
+    // WiFi In-Bar Management Popup
+    PopupWindow {
+        id: wifiPopup
+        anchor.window: bar
+        anchor.rect.x: bar.width - 290
+        anchor.rect.y: bar.height + 6
+        implicitWidth: 290
+        implicitHeight: wifiCard.implicitHeight
+        visible: root.wifiMenuOpen
+        color: "transparent"
+
+        Rectangle {
+            id: wifiCard
+            anchors.fill: parent
+            radius: 12
+            color: "#cc060608"
+            border.width: 1
+            border.color: "#2e2e34"
+            implicitHeight: wifiCol.implicitHeight + 20
+
+            Column {
+                id: wifiCol
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: 10
+                spacing: 8
+
+                // Header: Power toggle & Rescan button
+                Row {
+                    width: parent.width
+
+                    Text {
+                        id: wifiPowerText
+                        text: (root.wifiEnabled ? "[*] " : "[ ] ") + (root.wifiEnabled ? "WiFi Enabled" : "WiFi Disabled")
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 12
+                        font.bold: true
+                        color: root.wifiEnabled ? "#f6c177" : "#6e6a86"
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                wifiToggleProc.command = ["nmcli", "radio", "wifi", root.wifiEnabled ? "off" : "on"]
+                                wifiToggleProc.running = true
+                                root.wifiEnabled = !root.wifiEnabled
+                                if (!root.wifiEnabled) {
+                                    root.wifiConnected = false
+                                    root.wifiSsid = ""
+                                    root.wifiNetworks = []
+                                }
+                            }
+                        }
+                    }
+
+                    Item {
+                        width: Math.max(10, parent.width - wifiPowerText.implicitWidth - wifiRescanBtn.width)
+                        height: 1
+                    }
+
+                    Rectangle {
+                        id: wifiRescanBtn
+                        width: 22
+                        height: 18
+                        radius: 4
+                        color: rescanMouse.containsMouse ? "#2e2e34" : "transparent"
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰑐"
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 12
+                            color: "#e0def4"
+                        }
+                        MouseArea {
+                            id: rescanMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.wifiScanning = true
+                                wifiRescanProc.running = true
+                            }
+                        }
+                    }
+                }
+
+                // Current connection status
+                Text {
+                    width: parent.width
+                    elide: Text.ElideRight
+                    text: {
+                        if (!root.wifiEnabled) return "Status: Disabled"
+                        if (root.wifiConnected) return "SSID: " + root.wifiSsid + " (" + root.wifiSignal + "%)"
+                        return "Status: Disconnected"
+                    }
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 11
+                    color: root.wifiConnected ? "#e0def4" : "#6e6a86"
+                }
+
+                Rectangle {
+                    width: parent.width
+                    height: 1
+                    color: "#2e2e34"
+                }
+
+                // Networks section header
+                Row {
+                    width: parent.width
+                    visible: root.wifiEnabled
+
+                    Text {
+                        text: "Available Networks"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 11
+                        font.bold: true
+                        color: "#6e6a86"
+                    }
+
+                    Item {
+                        width: Math.max(10, parent.width - 170)
+                        height: 1
+                    }
+
+                    Text {
+                        visible: root.wifiScanning
+                        text: "scanning..."
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 10
+                        color: "#f6c177"
+                    }
+                }
+
+                // List of nearby networks
+                Column {
+                    width: parent.width
+                    spacing: 2
+                    visible: root.wifiEnabled
+
+                    Text {
+                        visible: root.wifiNetworks.length === 0
+                        width: parent.width
+                        text: root.wifiScanning ? "Searching for Wi-Fi networks..." : "No networks found"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 11
+                        color: "#6e6a86"
+                        horizontalAlignment: Text.AlignHCenter
+                        topPadding: 6
+                        bottomPadding: 6
+                    }
+
+                    Repeater {
+                        model: root.wifiNetworks.slice(0, 7)
+                        Rectangle {
+                            id: netRow
+                            required property var modelData
+                            width: parent.width
+                            height: 26
+                            radius: 6
+                            color: netMouse.containsMouse ? "#2e2e34" : "transparent"
+
+                            Row {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 6
+                                anchors.right: rightRow.left
+                                anchors.rightMargin: 6
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 6
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: netRow.modelData.active ? "✓" : " "
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 12
+                                    font.bold: true
+                                    color: "#f6c177"
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: netRow.modelData.ssid
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 11
+                                    font.bold: netRow.modelData.active
+                                    color: netRow.modelData.active ? "#f6c177" : "#e0def4"
+                                    elide: Text.ElideRight
+                                    width: Math.min(implicitWidth, parent.width - 24)
+                                }
+                            }
+
+                            Row {
+                                id: rightRow
+                                anchors.right: parent.right
+                                anchors.rightMargin: 6
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 6
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: netRow.modelData.secure ? "󰌾" : ""
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 11
+                                    color: "#6e6a86"
+                                }
+
+                                Row {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 3
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: {
+                                            const s = netRow.modelData.signal
+                                            if (s >= 75) return "󰤨"
+                                            if (s >= 50) return "󰤥"
+                                            if (s >= 25) return "󰤢"
+                                            return "󰤟"
+                                        }
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 11
+                                        color: netRow.modelData.active ? "#f6c177" : "#e0def4"
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: netRow.modelData.signal + "%"
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 10
+                                        color: netRow.modelData.active ? "#f6c177" : "#6e6a86"
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                id: netMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    actionProc.command = ["nmcli", "dev", "wifi", "connect", netRow.modelData.ssid]
+                                    actionProc.running = true
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Bluetooth In-Bar Management Popup
+    PopupWindow {
+        id: btPopup
+        anchor.window: bar
+        anchor.rect.x: bar.width - 290
+        anchor.rect.y: bar.height + 6
+        implicitWidth: 290
+        implicitHeight: btCard.implicitHeight
+        visible: root.btMenuOpen
+        color: "transparent"
+
+        Rectangle {
+            id: btCard
+            anchors.fill: parent
+            radius: 12
+            color: "#cc060608"
+            border.width: 1
+            border.color: "#2e2e34"
+            implicitHeight: btCol.implicitHeight + 20
+
+            Column {
+                id: btCol
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: 10
+                spacing: 8
+
+                // Header: Power toggle & Rescan button
+                Row {
+                    width: parent.width
+
+                    Text {
+                        id: btPowerText
+                        text: (root.btEnabled ? "[*] " : "[ ] ") + (root.btEnabled ? "Bluetooth Enabled" : "Bluetooth Disabled")
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 12
+                        font.bold: true
+                        color: root.btEnabled ? "#f6c177" : "#6e6a86"
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                btToggleProc.command = ["bluetoothctl", "power", root.btEnabled ? "off" : "on"]
+                                btToggleProc.running = true
+                                root.btEnabled = !root.btEnabled
+                                if (!root.btEnabled) {
+                                    root.btConnected = false
+                                    root.btDeviceName = ""
+                                    root.btDevices = []
+                                }
+                            }
+                        }
+                    }
+
+                    Item {
+                        width: Math.max(10, parent.width - btPowerText.implicitWidth - btRescanBtn.width)
+                        height: 1
+                    }
+
+                    Rectangle {
+                        id: btRescanBtn
+                        width: 22
+                        height: 18
+                        radius: 4
+                        color: btRescanMouse.containsMouse ? "#2e2e34" : "transparent"
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰑐"
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 12
+                            color: "#e0def4"
+                        }
+                        MouseArea {
+                            id: btRescanMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.btScanning = true
+                                btListProc.running = true
+                                btProc.running = true
+                            }
+                        }
+                    }
+                }
+
+                // Current connection status
+                Text {
+                    width: parent.width
+                    elide: Text.ElideRight
+                    text: {
+                        if (!root.btEnabled) return "Status: Disabled"
+                        if (root.btConnected) return "Device: " + root.btDeviceName
+                        return "Status: Disconnected"
+                    }
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 11
+                    color: root.btConnected ? "#e0def4" : "#6e6a86"
+                }
+
+                Rectangle {
+                    width: parent.width
+                    height: 1
+                    color: "#2e2e34"
+                }
+
+                // Devices section header
+                Row {
+                    width: parent.width
+                    visible: root.btEnabled
+
+                    Text {
+                        text: "Paired Devices"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 11
+                        font.bold: true
+                        color: "#6e6a86"
+                    }
+
+                    Item {
+                        width: Math.max(10, parent.width - 150)
+                        height: 1
+                    }
+
+                    Text {
+                        visible: root.btScanning
+                        text: "refreshing..."
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 10
+                        color: "#f6c177"
+                    }
+                }
+
+                // List of devices
+                Column {
+                    width: parent.width
+                    spacing: 4
+                    visible: root.btEnabled
+
+                    Text {
+                        visible: root.btDevices.length === 0
+                        width: parent.width
+                        text: root.btScanning ? "Scanning devices..." : "No paired devices found"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 11
+                        color: "#6e6a86"
+                        horizontalAlignment: Text.AlignHCenter
+                        topPadding: 6
+                        bottomPadding: 6
+                    }
+
+                    Repeater {
+                        model: root.btDevices.slice(0, 6)
+                        Rectangle {
+                            id: devRow
+                            required property var modelData
+                            width: parent.width
+                            height: 32
+                            radius: 6
+                            color: devMouse.containsMouse ? "#2e2e34" : "transparent"
+
+                            Row {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 6
+                                anchors.right: devActionBtn.left
+                                anchors.rightMargin: 6
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 8
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: devRow.modelData.connected ? "󰂱" : "󰂯"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 13
+                                    color: devRow.modelData.connected ? "#f6c177" : "#6e6a86"
+                                }
+
+                                Column {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: Math.max(0, parent.width - 24)
+                                    spacing: 1
+
+                                    Text {
+                                        text: devRow.modelData.name
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 11
+                                        font.bold: devRow.modelData.connected
+                                        color: devRow.modelData.connected ? "#f6c177" : "#e0def4"
+                                        elide: Text.ElideRight
+                                        width: parent.width
+                                    }
+
+                                    Text {
+                                        text: devRow.modelData.mac
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 9
+                                        color: "#6e6a86"
+                                        elide: Text.ElideRight
+                                        width: parent.width
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                id: devActionBtn
+                                anchors.right: parent.right
+                                anchors.rightMargin: 6
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 74
+                                height: 20
+                                radius: 4
+                                border.width: 1
+                                border.color: devRow.modelData.connected ? "#eb6f92" : "#2e2e34"
+                                color: devBtnMouse.containsMouse ? "#2e2e34" : "transparent"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: devRow.modelData.connected ? "Disconnect" : "Connect"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 10
+                                    color: devRow.modelData.connected ? "#eb6f92" : "#f6c177"
+                                }
+
+                                MouseArea {
+                                    id: devBtnMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        actionProc.command = ["bluetoothctl", devRow.modelData.connected ? "disconnect" : "connect", devRow.modelData.mac]
+                                        actionProc.running = true
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                id: devMouse
+                                anchors.left: parent.left
+                                anchors.right: devActionBtn.left
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    actionProc.command = ["bluetoothctl", devRow.modelData.connected ? "disconnect" : "connect", devRow.modelData.mac]
+                                    actionProc.running = true
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // Close popups when clicking outside or pressing Escape
     HyprlandFocusGrab {
-        windows: [bar, powerPopup, clockPopup]
-        active: root.powerMenuOpen || root.clockMenuOpen
+        windows: [bar, powerPopup, clockPopup, wifiPopup, btPopup]
+        active: root.powerMenuOpen || root.clockMenuOpen || root.wifiMenuOpen || root.btMenuOpen
         onCleared: {
             root.powerMenuOpen = false
             root.clockMenuOpen = false
+            root.wifiMenuOpen = false
+            root.btMenuOpen = false
         }
     }
 
