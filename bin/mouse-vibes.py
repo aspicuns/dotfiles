@@ -17,7 +17,6 @@ MATCH_KEYWORDS = ("mouse", "g305", "touchpad")
 
 SOUND_DIR = os.path.expanduser("~/.config/wayvibes/mouse")
 DOWN_WAV = os.path.join(SOUND_DIR, "click_down.wav")
-UP_WAV = os.path.join(SOUND_DIR, "click_up.wav")
 
 
 def find_mouse_fds() -> dict[int, str]:
@@ -84,11 +83,8 @@ def main() -> int:
                     continue
                 for offset in range(0, len(data) - (len(data) % EVENT_STRUCT.size), EVENT_STRUCT.size):
                     _, _, ev_type, code, value = EVENT_STRUCT.unpack_from(data, offset)
-                    if ev_type == EV_KEY and code in MOUSE_BTNS:
-                        if value == 1:
-                            play_sound(DOWN_WAV, "0.9")
-                        elif value == 0:
-                            play_sound(UP_WAV, "0.7")
+                    if ev_type == EV_KEY and code in MOUSE_BTNS and value == 1:
+                        play_sound(DOWN_WAV, "1.0")
     finally:
         for fd in fds:
             try:
