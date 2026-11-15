@@ -1,6 +1,6 @@
 # Plymouth Sessiz Açılış ve Arch Linux Logo Kılavuzu
 
-Bu kılavuz, hibrit Intel + NVIDIA grafik kartına sahip (Intel TigerLake-H UHD Graphics `i915` + NVIDIA GeForce RTX 3050 Ti Mobile `nvidia-open-dkms`) sistemlerde Plymouth ile Arch Linux logolu, akıcı ve tamamen sessiz (silent boot) bir açılış deneyiminin nasıl yapılandırılacağını adım adım açıklar.
+Bu kılavuz, hibrit Intel + NVIDIA grafik kartına sahip (Intel iGPU `i915` + NVIDIA dGPU `nvidia-open-dkms`) sistemlerde Plymouth ile Arch Linux logolu, akıcı ve tamamen sessiz (silent boot) bir açılış deneyiminin nasıl yapılandırılacağını adım adım açıklar.
 
 ---
 
@@ -8,8 +8,8 @@ Bu kılavuz, hibrit Intel + NVIDIA grafik kartına sahip (Intel TigerLake-H UHD 
 
 ### 1.1 GPU Mimarisi ve Early KMS Önemi
 Sistemde çift GPU bulunmaktadır:
-- **Entegre GPU (iGPU)**: Intel UHD Graphics (TigerLake-H GT1) -> Sürücü: `i915`
-- **Ayrık GPU (dGPU)**: NVIDIA GeForce RTX 3050 Ti Mobile -> Sürücü: `nvidia-open-dkms`
+- **Entegre GPU (iGPU)**: Intel iGPU -> Sürücü: `i915`
+- **Ayrık GPU (dGPU)**: NVIDIA dGPU -> Sürücü: `nvidia-open-dkms`
 
 Laptop dahili ekranı doğrudan Intel iGPU'ya bağlıdır; NVIDIA kartı PRIME render offload amacıyla kullanılır. Bu nedenle Plymouth'un açılışta anında görüntü verebilmesi ve çözünürlük kırpışması (mode-switching flicker) yaşamaması için **Intel `i915` sürücüsünün Early KMS (Kernel Mode Setting) olarak initramfs içerisine dahil edilmesi zorunludur**.
 

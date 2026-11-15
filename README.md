@@ -1,6 +1,6 @@
 # dotfiles
 
-Arch Linux + Hyprland desktop configuration for **Monster Abra A7 V13.3** (Intel i7-11800H + NVIDIA RTX 3050 Ti).
+Arch Linux + Hyprland desktop configuration.
 
 ## Stack
 
