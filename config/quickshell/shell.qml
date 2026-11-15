@@ -36,6 +36,7 @@ ShellRoot {
     property var wifiNetworks: []
     property string warpStatus: "off"
     property bool dndActive: false
+    property bool dndReady: false
     property bool btEnabled: false
     property bool btDiscoverable: false
     property bool btPairable: false
@@ -97,6 +98,33 @@ ShellRoot {
                 ctx.arc(8.5, 7, 8.0, -0.8, 0.8)
                 ctx.stroke()
             }
+        }
+    }
+
+    function drawBell(ctx, active, showSlash) {
+        const c = active ? "#f6c177" : "#6e6a86"
+        ctx.strokeStyle = c
+        ctx.fillStyle = c
+        ctx.lineWidth = 1.4
+        ctx.lineCap = "round"
+        ctx.lineJoin = "round"
+        // Bell dome & flare
+        ctx.beginPath()
+        ctx.moveTo(5.2, 6.2)
+        ctx.arc(9, 6.2, 3.8, Math.PI, 0, false)
+        ctx.lineTo(13.6, 10.2)
+        ctx.lineTo(4.4, 10.2)
+        ctx.closePath()
+        ctx.stroke()
+        // Clapper
+        ctx.beginPath()
+        ctx.arc(9, 11.6, 1.1, 0, Math.PI, false)
+        ctx.stroke()
+        if (showSlash) {
+            ctx.beginPath()
+            ctx.moveTo(3.2, 1.8)
+            ctx.lineTo(14.8, 12.6)
+            ctx.stroke()
         }
     }
 
@@ -284,7 +312,12 @@ ShellRoot {
         command: ["sh", "-c", "makoctl mode 2>/dev/null | grep -qx 'do-not-disturb' && echo 1 || echo 0"]
         stdout: SplitParser {
             onRead: data => {
-                root.dndActive = (data.trim() === "1")
+                const nextDnd = (data.trim() === "1")
+                const changed = root.dndReady && (nextDnd !== root.dndActive)
+                root.dndActive = nextDnd
+                root.dndReady = true
+                dndBarCanvas.requestPaint()
+                if (changed) root.triggerOsd("dnd", nextDnd ? 1 : 0, false)
             }
         }
     }
@@ -497,15 +530,20 @@ ShellRoot {
             }
 
             // Crossed bell next to clock when DND is active
-            Text {
+            Canvas {
+                id: dndBarCanvas
                 visible: root.dndActive
+                width: 18
+                height: 14
                 anchors.left: clockLabel.right
                 anchors.leftMargin: 6
                 anchors.verticalCenter: clockLabel.verticalCenter
-                text: "󰂛"
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 13
-                color: "#f6c177"
+                onVisibleChanged: if (visible) requestPaint()
+                onPaint: {
+                    const ctx = getContext("2d")
+                    ctx.clearRect(0, 0, width, height)
+                    root.drawBell(ctx, true, true)
+                }
                 MouseArea {
                     anchors.fill: parent
                     anchors.margins: -3
@@ -1840,6 +1878,8 @@ ShellRoot {
                             ctx.moveTo(3.5, 9)
                             ctx.lineTo(14.5, 9)
                             ctx.stroke()
+                        } else if (root.osdKind === "dnd") {
+                            root.drawBell(ctx, root.osdValue === 1, root.osdValue === 1)
                         } else {
                             const cx = 9
                             const cy = 7
@@ -1883,9 +1923,9 @@ ShellRoot {
                     }
 
                     Text {
-                        visible: root.osdKind === "caps" || root.osdKind === "num"
+                        visible: root.osdKind === "caps" || root.osdKind === "num" || root.osdKind === "dnd"
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.osdKind === "caps" ? "Caps Lock" : "Num Lock"
+                        text: root.osdKind === "caps" ? "Caps Lock" : (root.osdKind === "num" ? "Num Lock" : "DND")
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 12
                         color: "#e0def4"
@@ -1896,12 +1936,12 @@ ShellRoot {
                     width: 36
                     horizontalAlignment: Text.AlignRight
                     anchors.verticalCenter: parent.verticalCenter
-                    text: (root.osdKind === "caps" || root.osdKind === "num")
+                    text: (root.osdKind === "caps" || root.osdKind === "num" || root.osdKind === "dnd")
                           ? (root.osdValue === 1 ? "on" : "off")
                           : ((root.osdKind === "vol" && root.osdMuted) ? "mute" : root.osdValue + "%")
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 12
-                    color: (root.osdKind === "caps" || root.osdKind === "num")
+                    color: (root.osdKind === "caps" || root.osdKind === "num" || root.osdKind === "dnd")
                            ? (root.osdValue === 1 ? "#f6c177" : "#6e6a86")
                            : ((root.osdKind === "vol" && root.osdMuted) ? "#6e6a86" : "#e0def4")
                 }
