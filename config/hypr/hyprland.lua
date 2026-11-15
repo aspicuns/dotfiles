@@ -192,7 +192,13 @@ local function applyTouchpad(state)
     hl.device({ name = "etps/2-elantech-touchpad", enabled = state })
 end
 
+local lastTouchpadToggle = 0
 local function setTouchpad(state)
+    local now = os.clock()
+    if (now - lastTouchpadToggle) < 0.35 then
+        return
+    end
+    lastTouchpadToggle = now
     applyTouchpad(state)
     hl.exec_cmd("notify-send -h string:x-canonical-private-synchronous:touchpad 'touchpad' '" .. (state and "on" or "off") .. "'")
 end
@@ -200,8 +206,6 @@ end
 applyTouchpad(false)
 
 hl.bind("XF86TouchpadToggle",             function() setTouchpad(not touchpadEnabled) end)
-hl.bind("XF86TouchpadOn",                 function() setTouchpad(true) end)
-hl.bind("XF86TouchpadOff",                function() setTouchpad(false) end)
 hl.bind("CTRL + SUPER + code:199",        function() setTouchpad(not touchpadEnabled) end)
 hl.bind(mainMod .. " + F9",               function() setTouchpad(not touchpadEnabled) end)
 
