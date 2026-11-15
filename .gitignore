@@ -9,3 +9,5 @@
 *.log
 cache/
 .DS_Store
+.agents/
+

@@ -72,6 +72,8 @@ paru-bin
 pipewire-alsa
 pipewire-pulse
 playerctl
+plymouth
+plymouth-theme-arch-breeze-git
 poppler-glib
 power-profiles-daemon
 prismlauncher
@@ -107,6 +109,7 @@ wpa_supplicant
 xdg-desktop-portal-hyprland
 xdg-utils
 yazi
+zapzap
 zathura
 zathura-pdf-mupdf
 zed
