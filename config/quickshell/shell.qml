@@ -23,6 +23,8 @@ ShellRoot {
     property bool clockMenuOpen: false
     property bool wifiMenuOpen: false
     property bool btMenuOpen: false
+    property bool audioMenuOpen: false
+    property var audioSinks: []
     property bool wifiEnabled: true
     property bool wifiConnected: false
     property string wifiSsid: ""
@@ -30,6 +32,8 @@ ShellRoot {
     property bool wifiScanning: false
     property var wifiNetworks: []
     property bool btEnabled: false
+    property bool btDiscoverable: false
+    property bool btPairable: false
     property bool btConnected: false
     property string btDeviceName: ""
     property bool btScanning: false
@@ -152,6 +156,24 @@ ShellRoot {
     }
 
     Process {
+        id: volSetProc
+    }
+
+    Process {
+        id: audioListProc
+        command: ["python3", "-c", "import subprocess, json\ndef_sink = ''\ntry:\n    def_sink = subprocess.run(['pactl', 'get-default-sink'], capture_output=True, text=True, timeout=2).stdout.strip()\nexcept Exception:\n    pass\nout = []\ntry:\n    res = subprocess.run(['pactl', '-f', 'json', 'list', 'sinks'], capture_output=True, text=True, timeout=2)\n    for s in json.loads(res.stdout):\n        name = s.get('name', '')\n        if not name:\n            continue\n        desc = s.get('description') or name\n        out.append({'name': name, 'desc': desc, 'active': (name == def_sink)})\nexcept Exception:\n    pass\nprint(json.dumps(out))\n"]
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    root.audioSinks = JSON.parse(data.trim())
+                } catch (e) {
+                    root.audioSinks = []
+                }
+            }
+        }
+    }
+
+    Process {
         id: batProc
         command: ["sh", "-c", "printf '%s %s %s\\n' \"$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1)\" \"$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1)\" \"$(cat /sys/class/power_supply/AC*/online /sys/class/power_supply/ADP*/online 2>/dev/null | head -n1)\""]
         stdout: SplitParser {
@@ -232,13 +254,15 @@ ShellRoot {
 
     Process {
         id: btProc
-        command: ["sh", "-c", "p=$(bluetoothctl show 2>/dev/null | grep -q \"Powered: yes\" && echo \"on\" || echo \"off\"); c=$(bluetoothctl devices Connected 2>/dev/null | head -n1 | cut -d\" \" -f3-); printf \"%s:::%s\\n\" \"$p\" \"$c\""]
+        command: ["sh", "-c", "s=$(bluetoothctl show 2>/dev/null); p=$(printf \"%s\" \"$s\" | grep -q \"Powered: yes\" && echo \"on\" || echo \"off\"); d=$(printf \"%s\" \"$s\" | grep -q \"Discoverable: yes\" && echo \"on\" || echo \"off\"); pa=$(printf \"%s\" \"$s\" | grep -q \"Pairable: yes\" && echo \"on\" || echo \"off\"); c=$(bluetoothctl devices Connected 2>/dev/null | grep '^Device ' | head -n1 | cut -d\" \" -f3-); printf \"%s:::%s:::%s:::%s\\n\" \"$p\" \"$d\" \"$pa\" \"$c\""]
         stdout: SplitParser {
             onRead: data => {
                 const parts = data.trim().split(":::")
-                if (parts.length >= 2) {
+                if (parts.length >= 4) {
                     root.btEnabled = (parts[0] === "on")
-                    root.btDeviceName = parts[1] || ""
+                    root.btDiscoverable = (parts[1] === "on")
+                    root.btPairable = (parts[2] === "on")
+                    root.btDeviceName = parts[3] || ""
                     root.btConnected = (root.btEnabled && root.btDeviceName.length > 0)
                 }
             }
@@ -255,7 +279,7 @@ ShellRoot {
 
     Process {
         id: btListProc
-        command: ["python3", "-c", "import subprocess, json\nconn_macs = set()\ntry:\n    res_c = subprocess.run(['bluetoothctl', 'devices', 'Connected'], capture_output=True, text=True, timeout=2)\n    for line in res_c.stdout.strip().splitlines():\n        parts = line.split()\n        if len(parts) >= 2 and parts[0] == 'Device':\n            conn_macs.add(parts[1])\nexcept Exception:\n    pass\ndevs = []\nseen_macs = set()\ntry:\n    res_p = subprocess.run(['bluetoothctl', 'devices', 'Paired'], capture_output=True, text=True, timeout=2)\n    lines = [l for l in res_p.stdout.strip().splitlines() if l.startswith('Device')]\n    if not lines:\n        res_p = subprocess.run(['bluetoothctl', 'devices'], capture_output=True, text=True, timeout=2)\n        lines = [l for l in res_p.stdout.strip().splitlines() if l.startswith('Device')]\n    for line in lines:\n        parts = line.split()\n        if len(parts) >= 2 and parts[0] == 'Device':\n            mac = parts[1]\n            if mac in seen_macs:\n                continue\n            seen_macs.add(mac)\n            name = ' '.join(parts[2:]) if len(parts) > 2 else mac\n            devs.append({'mac': mac, 'name': name, 'connected': (mac in conn_macs)})\nexcept Exception:\n    pass\ndevs.sort(key=lambda x: (not x['connected'], x['name'].lower()))\nprint(json.dumps(devs))\n"]
+        command: ["python3", "-c", "import subprocess, json, re\nconn_macs = set()\ntry:\n    res_c = subprocess.run(['bluetoothctl', 'devices', 'Connected'], capture_output=True, text=True, timeout=2)\n    for line in res_c.stdout.strip().splitlines():\n        parts = line.split()\n        if len(parts) >= 2 and parts[0] == 'Device':\n            conn_macs.add(parts[1])\nexcept Exception:\n    pass\nmac_re = re.compile(r'^[0-9A-Fa-f]{2}([-:][0-9A-Fa-f]{2}){5}$')\ndevs = []\nseen_macs = set()\nseen_names = set()\ntry:\n    res_p = subprocess.run(['bluetoothctl', 'devices', 'Paired'], capture_output=True, text=True, timeout=2)\n    lines = [l for l in res_p.stdout.strip().splitlines() if l.startswith('Device')]\n    paired_only = bool(lines)\n    if not lines:\n        res_p = subprocess.run(['bluetoothctl', 'devices'], capture_output=True, text=True, timeout=2)\n        lines = [l for l in res_p.stdout.strip().splitlines() if l.startswith('Device')]\n    for line in lines:\n        parts = line.split()\n        if len(parts) >= 2 and parts[0] == 'Device':\n            mac = parts[1]\n            if mac == '00:00:00:00:00:00' or mac in seen_macs:\n                continue\n            name = ' '.join(parts[2:]).strip() if len(parts) > 2 else ''\n            if not paired_only:\n                if not name or mac_re.match(name):\n                    continue\n                if name.lower() in seen_names:\n                    continue\n                seen_names.add(name.lower())\n            elif not name:\n                name = mac\n            seen_macs.add(mac)\n            devs.append({'mac': mac, 'name': name, 'connected': (mac in conn_macs)})\nexcept Exception:\n    pass\ndevs.sort(key=lambda x: (not x['connected'], x['name'].lower()))\nprint(json.dumps(devs))\n"]
         stdout: SplitParser {
             onRead: data => {
                 try {
@@ -275,6 +299,8 @@ ShellRoot {
             wifiListProc.running = true
             btProc.running = true
             btListProc.running = true
+            volProc.running = true
+            if (root.audioMenuOpen) audioListProc.running = true
         }
     }
 
@@ -401,6 +427,7 @@ ShellRoot {
                         root.powerMenuOpen = false
                         root.wifiMenuOpen = false
                         root.btMenuOpen = false
+                        root.audioMenuOpen = false
                         if (!root.clockMenuOpen) {
                             const now = new Date()
                             root.calYear = now.getFullYear()
@@ -462,6 +489,7 @@ ShellRoot {
                             root.clockMenuOpen = false
                             root.powerMenuOpen = false
                             root.btMenuOpen = false
+                            root.audioMenuOpen = false
                             root.wifiMenuOpen = !root.wifiMenuOpen
                             if (root.wifiMenuOpen) {
                                 root.wifiScanning = true
@@ -509,6 +537,7 @@ ShellRoot {
                             root.clockMenuOpen = false
                             root.powerMenuOpen = false
                             root.wifiMenuOpen = false
+                            root.audioMenuOpen = false
                             root.btMenuOpen = !root.btMenuOpen
                             if (root.btMenuOpen) {
                                 root.btScanning = true
@@ -551,10 +580,23 @@ ShellRoot {
 
                     MouseArea {
                         anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            actionProc.command = ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]
-                            actionProc.running = true
+                        onClicked: mouse => {
+                            if (mouse.button === Qt.RightButton) {
+                                actionProc.command = ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]
+                                actionProc.running = true
+                                return
+                            }
+                            root.clockMenuOpen = false
+                            root.powerMenuOpen = false
+                            root.wifiMenuOpen = false
+                            root.btMenuOpen = false
+                            root.audioMenuOpen = !root.audioMenuOpen
+                            if (root.audioMenuOpen) {
+                                audioListProc.running = true
+                                volProc.running = true
+                            }
                         }
                     }
                 }
@@ -655,6 +697,7 @@ ShellRoot {
                             root.clockMenuOpen = false
                             root.wifiMenuOpen = false
                             root.btMenuOpen = false
+                            root.audioMenuOpen = false
                             root.powerMenuOpen = !root.powerMenuOpen
                         }
                     }
@@ -1171,10 +1214,15 @@ ShellRoot {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                btToggleProc.command = ["bluetoothctl", "power", root.btEnabled ? "off" : "on"]
+                                const nextState = !root.btEnabled
+                                btToggleProc.command = nextState
+                                    ? ["sh", "-c", "bluetoothctl power on && bluetoothctl pairable on"]
+                                    : ["sh", "-c", "bluetoothctl discoverable off; bluetoothctl pairable off; bluetoothctl power off"]
                                 btToggleProc.running = true
-                                root.btEnabled = !root.btEnabled
-                                if (!root.btEnabled) {
+                                root.btEnabled = nextState
+                                root.btDiscoverable = false
+                                root.btPairable = nextState
+                                if (!nextState) {
                                     root.btConnected = false
                                     root.btDeviceName = ""
                                     root.btDevices = []
@@ -1227,6 +1275,27 @@ ShellRoot {
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 11
                     color: root.btConnected ? "#e0def4" : "#6e6a86"
+                }
+
+                // Discoverable toggle (matches power menu style)
+                Text {
+                    visible: root.btEnabled
+                    text: (root.btDiscoverable ? "[*] " : "[ ] ") + "Discoverable"
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 12
+                    color: root.btDiscoverable ? "#f6c177" : "#6e6a86"
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            const nextDisc = !root.btDiscoverable
+                            btToggleProc.command = nextDisc
+                                ? ["sh", "-c", "bluetoothctl pairable on && bluetoothctl discoverable on"]
+                                : ["bluetoothctl", "discoverable", "off"]
+                            btToggleProc.running = true
+                            root.btDiscoverable = nextDisc
+                        }
+                    }
                 }
 
                 Rectangle {
@@ -1384,15 +1453,191 @@ ShellRoot {
         }
     }
 
+    // Audio Output Selector Popup
+    PopupWindow {
+        id: audioPopup
+        anchor.window: bar
+        anchor.rect.x: bar.width - 280
+        anchor.rect.y: bar.height + 6
+        implicitWidth: 280
+        implicitHeight: audioCard.implicitHeight
+        visible: root.audioMenuOpen
+        color: "transparent"
+
+        Rectangle {
+            id: audioCard
+            anchors.fill: parent
+            radius: 12
+            color: "#cc060608"
+            border.width: 1
+            border.color: "#2e2e34"
+            implicitHeight: audioCol.implicitHeight + 20
+
+            Column {
+                id: audioCol
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: 10
+                spacing: 8
+
+                // Header: Mute toggle & volume percentage
+                Row {
+                    width: parent.width
+
+                    Text {
+                        id: audioMuteText
+                        text: (root.volMuted ? "[*] " : "[ ] ") + (root.volMuted ? "Muted" : "Mute Audio")
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 12
+                        font.bold: true
+                        color: root.volMuted ? "#eb6f92" : "#e0def4"
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                actionProc.command = ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]
+                                actionProc.running = true
+                            }
+                        }
+                    }
+
+                    Item {
+                        width: Math.max(10, parent.width - audioMuteText.implicitWidth - audioVolText.implicitWidth)
+                        height: 1
+                    }
+
+                    Text {
+                        id: audioVolText
+                        text: root.volLevel + "%"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 12
+                        color: root.volMuted ? "#6e6a86" : "#f6c177"
+                    }
+                }
+
+                // Volume slider bar
+                Item {
+                    id: audioSlider
+                    width: parent.width
+                    height: 16
+
+                    function setVolFromX(xPos) {
+                        const pct = Math.max(0, Math.min(100, Math.round((xPos / width) * 100)))
+                        root.volLevel = pct
+                        volCanvas.requestPaint()
+                        if (!volSetProc.running) {
+                            volSetProc.command = ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", pct + "%"]
+                            volSetProc.running = true
+                        }
+                    }
+
+                    Rectangle {
+                        id: sliderTrack
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
+                        height: 6
+                        radius: 3
+                        color: "#2e2e34"
+
+                        Rectangle {
+                            width: parent.width * (Math.max(0, Math.min(100, root.volLevel)) / 100.0)
+                            height: parent.height
+                            radius: 3
+                            color: root.volMuted ? "#6e6a86" : "#f6c177"
+                        }
+                    }
+
+                    Rectangle {
+                        width: 10
+                        height: 10
+                        radius: 5
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: Math.max(0, Math.min(parent.width - width, (parent.width * (Math.max(0, Math.min(100, root.volLevel)) / 100.0)) - width / 2))
+                        color: "#e0def4"
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onPressed: mouse => audioSlider.setVolFromX(mouse.x)
+                        onPositionChanged: mouse => {
+                            if (pressed) audioSlider.setVolFromX(mouse.x)
+                        }
+                        onReleased: mouse => {
+                            const pct = Math.max(0, Math.min(100, Math.round((mouse.x / width) * 100)))
+                            root.volLevel = pct
+                            volCanvas.requestPaint()
+                            volSetProc.command = ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", pct + "%"]
+                            volSetProc.running = true
+                        }
+                        onWheel: wheel => {
+                            const delta = wheel.angleDelta.y > 0 ? 5 : -5
+                            const pct = Math.max(0, Math.min(100, root.volLevel + delta))
+                            root.volLevel = pct
+                            volCanvas.requestPaint()
+                            volSetProc.command = ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", pct + "%"]
+                            volSetProc.running = true
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: parent.width
+                    height: 1
+                    color: "#2e2e34"
+                }
+
+                Text {
+                    text: "Output Devices"
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 11
+                    font.bold: true
+                    color: "#6e6a86"
+                }
+
+                Column {
+                    width: parent.width
+                    spacing: 6
+
+                    Repeater {
+                        model: root.audioSinks
+                        Text {
+                            required property var modelData
+                            width: parent.width
+                            elide: Text.ElideRight
+                            text: (modelData.active ? "[*] " : "[ ] ") + modelData.desc
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 12
+                            color: modelData.active ? "#f6c177" : (sinkMouse.containsMouse ? "#e0def4" : "#6e6a86")
+                            MouseArea {
+                                id: sinkMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    actionProc.command = ["pactl", "set-default-sink", modelData.name]
+                                    actionProc.running = true
+                                    root.audioMenuOpen = false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // Close popups when clicking outside or pressing Escape
     HyprlandFocusGrab {
-        windows: [bar, powerPopup, clockPopup, wifiPopup, btPopup]
-        active: root.powerMenuOpen || root.clockMenuOpen || root.wifiMenuOpen || root.btMenuOpen
+        windows: [bar, powerPopup, clockPopup, wifiPopup, btPopup, audioPopup]
+        active: root.powerMenuOpen || root.clockMenuOpen || root.wifiMenuOpen || root.btMenuOpen || root.audioMenuOpen
         onCleared: {
             root.powerMenuOpen = false
             root.clockMenuOpen = false
             root.wifiMenuOpen = false
             root.btMenuOpen = false
+            root.audioMenuOpen = false
         }
     }
 

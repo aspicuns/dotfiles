@@ -21,12 +21,12 @@ case "$mode" in
     eco|power-saver)
         powerprofilesctl set power-saver
         apply_cpu_limit eco
-        [ "${POWER_QUIET:-0}" = "1" ] || notify-send "power" "eco (silent)"
+        [ "${POWER_QUIET:-0}" = "1" ] || notify-send -h string:x-canonical-private-synchronous:power "power" "eco (silent)"
         ;;
     performance)
         powerprofilesctl set performance
         apply_cpu_limit performance
-        [ "${POWER_QUIET:-0}" = "1" ] || notify-send "power" "performance (max)"
+        [ "${POWER_QUIET:-0}" = "1" ] || notify-send -h string:x-canonical-private-synchronous:power "power" "performance (max)"
         ;;
     *)
         echo "usage: $0 [eco|performance|cycle]" >&2

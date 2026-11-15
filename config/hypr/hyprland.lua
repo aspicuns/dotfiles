@@ -192,17 +192,16 @@ end
 
 local function setTouchpad(state)
     applyTouchpad(state)
-    hl.exec_cmd("notify-send 'touchpad' '" .. (state and "on" or "off") .. "'")
+    hl.exec_cmd("notify-send -h string:x-canonical-private-synchronous:touchpad 'touchpad' '" .. (state and "on" or "off") .. "'")
 end
 
 applyTouchpad(false)
 
-hl.bind("XF86TouchpadToggle",    function() setTouchpad(not touchpadEnabled) end)
-hl.bind("XF86TouchpadOn",        function() setTouchpad(true) end)
-hl.bind("XF86TouchpadOff",       function() setTouchpad(false) end)
-hl.bind("F21",                   function() setTouchpad(not touchpadEnabled) end)
-hl.bind("F22",                   function() setTouchpad(not touchpadEnabled) end)
-hl.bind(mainMod .. " + F9",      function() setTouchpad(not touchpadEnabled) end)
+hl.bind("XF86TouchpadToggle",             function() setTouchpad(not touchpadEnabled) end)
+hl.bind("XF86TouchpadOn",                 function() setTouchpad(true) end)
+hl.bind("XF86TouchpadOff",                function() setTouchpad(false) end)
+hl.bind("CTRL + SUPER + code:199",        function() setTouchpad(not touchpadEnabled) end)
+hl.bind(mainMod .. " + F9",               function() setTouchpad(not touchpadEnabled) end)
 
 -- Focus with arrow keys & Alt+Tab window switch
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
