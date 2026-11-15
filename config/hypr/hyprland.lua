@@ -192,10 +192,18 @@ local function applyTouchpad(state)
     hl.device({ name = "etps/2-elantech-touchpad", enabled = state })
 end
 
-local lastTouchpadToggle = 0
+local function uptimeNow()
+    local f = io.open("/proc/uptime", "r")
+    if not f then return os.time() end
+    local raw = f:read("*a")
+    f:close()
+    return tonumber(raw:match("^([%d%.]+)")) or os.time()
+end
+
+local lastTouchpadToggle = -1
 local function setTouchpad(state)
-    local now = os.clock()
-    if (now - lastTouchpadToggle) < 0.35 then
+    local now = uptimeNow()
+    if lastTouchpadToggle >= 0 and (now - lastTouchpadToggle) < 0.35 then
         return
     end
     lastTouchpadToggle = now
