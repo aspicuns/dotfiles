@@ -22,16 +22,18 @@ Arch Linux + Hyprland desktop configuration for **Monster Abra A7 V13.3** (Intel
 
 ## Setup
 
+Full setup (installs `paru`, packages from `packages.txt`, symlinks, and enables services):
+
 ```bash
 git clone <repo-url> ~/dotfiles
 cd ~/dotfiles
-./install-links.sh
+./install.sh
 ```
 
-Install explicit packages (Arch / `paru`):
+Or link configs only:
 
 ```bash
-paru -S --needed - < packages.txt
+./install-links.sh
 ```
 
 ## Keybindings (`Super` = `mainMod`)
