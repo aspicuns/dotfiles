@@ -34,6 +34,7 @@ ShellRoot {
     property int wifiSignal: 0
     property bool wifiScanning: false
     property var wifiNetworks: []
+    property string warpStatus: "off"
     property bool btEnabled: false
     property bool btDiscoverable: false
     property bool btPairable: false
@@ -120,7 +121,10 @@ ShellRoot {
             powerProc.running = true
             wifiProc.running = true
             btProc.running = true
-            if (root.wifiMenuOpen) wifiListProc.running = true
+            if (root.wifiMenuOpen) {
+                wifiListProc.running = true
+                warpProc.running = true
+            }
             if (root.btMenuOpen) btListProc.running = true
             if (root.powerMenuOpen) powerStatsProc.running = true
         }
@@ -253,6 +257,23 @@ ShellRoot {
             root.wifiScanning = false
             wifiProc.running = true
             wifiListProc.running = true
+        }
+    }
+
+    Process {
+        id: warpProc
+        command: ["sh", "-c", "s=$(warp-cli status 2>/dev/null); if echo \"$s\" | grep -qi \"Status update: Connected\"; then echo on; elif echo \"$s\" | grep -qi \"Connecting\"; then echo connecting; else echo off; fi"]
+        stdout: SplitParser {
+            onRead: data => {
+                root.warpStatus = data.trim() || "off"
+            }
+        }
+    }
+
+    Process {
+        id: warpToggleProc
+        onExited: (code, status) => {
+            warpProc.running = true
         }
     }
 
@@ -502,6 +523,7 @@ ShellRoot {
                             if (root.wifiMenuOpen) {
                                 root.wifiScanning = true
                                 wifiListProc.running = true
+                                warpProc.running = true
                             }
                         }
                     }
@@ -1059,6 +1081,28 @@ ShellRoot {
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 11
                     color: root.wifiConnected ? "#e0def4" : "#6e6a86"
+                }
+
+                // Cloudflare WARP toggle
+                Text {
+                    width: parent.width
+                    text: root.warpStatus === "on"
+                          ? "[*] WARP: Connected"
+                          : (root.warpStatus === "connecting" ? "[~] WARP: Connecting..." : "[ ] WARP: Off")
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 11
+                    font.bold: true
+                    color: root.warpStatus === "off" ? "#6e6a86" : "#f6c177"
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            const nextConnect = (root.warpStatus === "off")
+                            warpToggleProc.command = ["warp-cli", nextConnect ? "connect" : "disconnect"]
+                            warpToggleProc.running = true
+                            root.warpStatus = nextConnect ? "connecting" : "off"
+                        }
+                    }
                 }
 
                 Rectangle {
