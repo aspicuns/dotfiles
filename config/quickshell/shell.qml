@@ -35,6 +35,7 @@ ShellRoot {
     property bool wifiScanning: false
     property var wifiNetworks: []
     property string warpStatus: "off"
+    property bool dndActive: false
     property bool btEnabled: false
     property bool btDiscoverable: false
     property bool btPairable: false
@@ -121,6 +122,7 @@ ShellRoot {
             powerProc.running = true
             wifiProc.running = true
             btProc.running = true
+            dndProc.running = true
             if (root.wifiMenuOpen) {
                 wifiListProc.running = true
                 warpProc.running = true
@@ -274,6 +276,31 @@ ShellRoot {
         id: warpToggleProc
         onExited: (code, status) => {
             warpProc.running = true
+        }
+    }
+
+    Process {
+        id: dndProc
+        command: ["sh", "-c", "makoctl mode 2>/dev/null | grep -qx 'do-not-disturb' && echo 1 || echo 0"]
+        stdout: SplitParser {
+            onRead: data => {
+                root.dndActive = (data.trim() === "1")
+            }
+        }
+    }
+
+    Process {
+        id: dndToggleProc
+        command: ["makoctl", "mode", "-t", "do-not-disturb"]
+        onExited: (code, status) => {
+            dndProc.running = true
+        }
+    }
+
+    IpcHandler {
+        target: "dnd"
+        function sync(): void {
+            dndProc.running = true
         }
     }
 
@@ -466,6 +493,24 @@ ShellRoot {
                         }
                         root.clockMenuOpen = !root.clockMenuOpen
                     }
+                }
+            }
+
+            // Crossed bell next to clock when DND is active
+            Text {
+                visible: root.dndActive
+                anchors.left: clockLabel.right
+                anchors.leftMargin: 6
+                anchors.verticalCenter: clockLabel.verticalCenter
+                text: "󰂛"
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 13
+                color: "#f6c177"
+                MouseArea {
+                    anchors.fill: parent
+                    anchors.margins: -3
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: dndToggleProc.running = true
                 }
             }
 
