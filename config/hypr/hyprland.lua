@@ -166,6 +166,7 @@ hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))
 
 -- Floating toggle (70% centered)
 hl.bind(mainMod .. " + space", hl.dsp.exec_cmd(binDir .. "/float-toggle.sh"))
+hl.bind(mainMod .. " + F",     hl.dsp.window.fullscreen())
 
 -- Clipboard history, power profile, caffeine, night light, stage 2 helpers
 hl.bind(mainMod .. " + V",         hl.dsp.exec_cmd(binDir .. "/cliphist-rofi.sh"))
@@ -292,6 +293,15 @@ for _, cls in ipairs({ "mpv", "io.github.celluloid_player.Celluloid", "imv" }) d
         name    = "opaque-" .. cls:gsub("[^%w_-]", "_"),
         match   = { class = cls },
         opacity = "1.0 override 1.0 override",
+    })
+end
+
+for _, cls in ipairs({ "^steam_app_.*", "^cs2$", "^Minecraft.*" }) do
+    hl.window_rule({
+        name       = "game-fullscreen-" .. cls:gsub("[^%w_-]", "_"),
+        match      = { class = cls },
+        fullscreen = true,
+        opacity    = "1.0 override 1.0 override",
     })
 end
 
