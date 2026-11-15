@@ -25,13 +25,13 @@ items = []
 for raw in out.splitlines():
     if raw.startswith("Notification "):
         if cur_summary is not None:
-            items.append(f"[{cur_app or \"notify\"}] {cur_summary}")
+            items.append(f"[{cur_app or "notify"}] {cur_summary}")
         cur_summary = raw.split(": ", 1)[1].strip() if ": " in raw else ""
         cur_app = ""
     elif raw.startswith("  App name: "):
         cur_app = raw.split(": ", 1)[1].strip()
 if cur_summary is not None:
-    items.append(f"[{cur_app or \"notify\"}] {cur_summary}")
+    items.append(f"[{cur_app or "notify"}] {cur_summary}")
 for item in items[:20]:
     print(item)
 ' "$dnd_label")"
