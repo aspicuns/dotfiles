@@ -265,10 +265,6 @@ hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = tr
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
 
--- CapsLock & NumLock OSD (non-consuming, triggered on release after LED updates)
-hl.bind("code:66", hl.dsp.exec_cmd("quickshell ipc call osd capslock"), { non_consuming = true, release = true })
-hl.bind("code:77", hl.dsp.exec_cmd("quickshell ipc call osd numlock"),  { non_consuming = true, release = true })
-
 -- Screenshots via grim + slurp + wl-copy
 local regionShot = [[sh -c 'geom=$(slurp) || exit 0; dir=~/Pictures/Screenshots; mkdir -p "$dir"; f="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"; grim -g "$geom" "$f" && wl-copy < "$f" && notify-send "screenshot" "saved & copied"']]
 hl.bind("Print",                hl.dsp.exec_cmd(regionShot))

@@ -334,22 +334,17 @@ ShellRoot {
         }
     }
 
+    // Event-driven CapsLock & NumLock OSD watcher
     Process {
-        id: capsProc
-        command: ["sh", "-c", "grep -q '^1$' /sys/class/leds/*::capslock/brightness 2>/dev/null && echo 1 || echo 0"]
+        id: lockEvents
+        running: true
+        command: ["python3", "-u", Quickshell.env("HOME") + "/dotfiles/bin/lock-osd-watch.py"]
         stdout: SplitParser {
             onRead: data => {
-                root.triggerOsd("caps", data.trim() === "1" ? 1 : 0, false)
-            }
-        }
-    }
-
-    Process {
-        id: numProc
-        command: ["sh", "-c", "grep -q '^1$' /sys/class/leds/*::numlock/brightness 2>/dev/null && echo 1 || echo 0"]
-        stdout: SplitParser {
-            onRead: data => {
-                root.triggerOsd("num", data.trim() === "1" ? 1 : 0, false)
+                const parts = data.trim().split(" ")
+                if (parts.length >= 2 && (parts[0] === "caps" || parts[0] === "num")) {
+                    root.triggerOsd(parts[0], parts[1] === "1" ? 1 : 0, false)
+                }
             }
         }
     }
@@ -358,12 +353,6 @@ ShellRoot {
         target: "osd"
         function brightness(): void {
             brightProc.running = true
-        }
-        function capslock(): void {
-            capsProc.running = true
-        }
-        function numlock(): void {
-            numProc.running = true
         }
     }
 
