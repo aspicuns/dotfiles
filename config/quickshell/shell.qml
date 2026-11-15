@@ -1,7 +1,6 @@
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
-import Quickshell.Services.Mpris
 import QtQuick
 import QtQuick.Layouts
 
@@ -13,6 +12,9 @@ ShellRoot {
     property bool volReady: false
     property int batLevel: 100
     property bool batCharging: false
+    property string batPowerText: ""
+    property string gpuStatusText: "sleep"
+    property bool gpuActive: false
     property string powerMode: "eco"
     property string clockText: Qt.formatDateTime(new Date(), "hh:mm")
     property string fullClockText: Qt.formatDateTime(new Date(), "hh:mm:ss")
@@ -103,7 +105,7 @@ ShellRoot {
     }
 
     Timer {
-        interval: (root.clockMenuOpen || root.wifiMenuOpen || root.btMenuOpen) ? 1000 : 2000
+        interval: (root.clockMenuOpen || root.wifiMenuOpen || root.btMenuOpen || root.powerMenuOpen) ? 1000 : 2000
         running: true
         repeat: true
         triggeredOnStart: true
@@ -119,6 +121,7 @@ ShellRoot {
             btProc.running = true
             if (root.wifiMenuOpen) wifiListProc.running = true
             if (root.btMenuOpen) btListProc.running = true
+            if (root.powerMenuOpen) powerStatsProc.running = true
         }
     }
 
@@ -198,6 +201,21 @@ ShellRoot {
                 const t = data.trim()
                 if (t === "power-saver") root.powerMode = "eco"
                 else if (t === "balanced" || t === "performance") root.powerMode = t
+            }
+        }
+    }
+
+    Process {
+        id: powerStatsProc
+        command: ["python3", "-c", "import glob, os\ndef read_int(p):\n    try:\n        with open(p) as f:\n            return int(f.read().strip())\n    except Exception:\n        return None\ndef read_str(p):\n    try:\n        with open(p) as f:\n            return f.read().strip()\n    except Exception:\n        return ''\nbat_dirs = sorted(glob.glob('/sys/class/power_supply/BAT*'))\npower_str = '--'\nif bat_dirs:\n    b = bat_dirs[0]\n    status = read_str(os.path.join(b, 'status'))\n    p_now = read_int(os.path.join(b, 'power_now'))\n    c_now = read_int(os.path.join(b, 'current_now'))\n    v_now = read_int(os.path.join(b, 'voltage_now'))\n    e_now = read_int(os.path.join(b, 'energy_now'))\n    q_now = read_int(os.path.join(b, 'charge_now'))\n    q_full = read_int(os.path.join(b, 'charge_full'))\n    watts = None\n    if p_now is not None and p_now > 0:\n        watts = p_now / 1e6\n    elif c_now is not None and v_now is not None and c_now > 0:\n        watts = (c_now / 1e6) * (v_now / 1e6)\n    if status == 'Full':\n        power_str = 'AC (Full)'\n    elif status == 'Charging':\n        power_str = f'Charging (+{watts:.1f}W)' if watts else 'Charging'\n    elif status == 'Discharging':\n        rem = ''\n        if watts and e_now:\n            hrs = (e_now / 1e6) / watts\n            h = int(hrs)\n            m = int(round((hrs - h) * 60))\n            if m == 60:\n                h += 1; m = 0\n            rem = f' ({h}h {m:02d}m)'\n        elif c_now and c_now > 0 and q_now:\n            hrs = q_now / c_now\n            h = int(hrs)\n            m = int(round((hrs - h) * 60))\n            if m == 60:\n                h += 1; m = 0\n            rem = f' ({h}h {m:02d}m)'\n        power_str = f'{watts:.1f}W{rem}' if watts else '--'\n    else:\n        power_str = status or '--'\ngpu_stat = read_str('/sys/bus/pci/devices/0000:01:00.0/power/runtime_status')\ngpu_act = '1' if gpu_stat == 'active' else '0'\ngpu_lbl = 'active' if gpu_stat == 'active' else (gpu_stat or 'sleep')\nif gpu_stat == 'suspended':\n    gpu_lbl = 'sleep'\nprint(f'{power_str}:::{gpu_lbl}:::{gpu_act}')\n"]
+        stdout: SplitParser {
+            onRead: data => {
+                const parts = data.trim().split(":::")
+                if (parts.length >= 3) {
+                    root.batPowerText = parts[0]
+                    root.gpuStatusText = parts[1]
+                    root.gpuActive = (parts[2] === "1")
+                }
             }
         }
     }
@@ -344,7 +362,7 @@ ShellRoot {
             border.width: 1
             border.color: "#2e2e34"
 
-            // Left: Workspaces + optional media (elided dynamically before center clock)
+            // Left: Workspaces
             Row {
                 id: leftRow
                 anchors.left: parent.left
@@ -380,32 +398,6 @@ ShellRoot {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: modelData.activate()
                             }
-                        }
-                    }
-                }
-
-                Text {
-                    readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
-                    visible: player !== null && (player.trackTitle || "").length > 0
-                    width: Math.max(0, leftRow.width - wsRow.width - leftRow.spacing)
-                    height: 24
-                    verticalAlignment: Text.AlignVCenter
-                    elide: Text.ElideRight
-                    text: {
-                        if (!player) return ""
-                        const artist = player.trackArtist || ""
-                        const title = player.trackTitle || ""
-                        const full = artist.length > 0 ? artist + " - " + title : title
-                        return "|  " + full
-                    }
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 12
-                    color: "#6e6a86"
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (parent.player) parent.player.togglePlaying()
                         }
                     }
                 }
@@ -699,6 +691,7 @@ ShellRoot {
                             root.btMenuOpen = false
                             root.audioMenuOpen = false
                             root.powerMenuOpen = !root.powerMenuOpen
+                            if (root.powerMenuOpen) powerStatsProc.running = true
                         }
                     }
                 }
@@ -713,19 +706,24 @@ ShellRoot {
         anchor.rect.x: bar.width - 240
         anchor.rect.y: bar.height + 6
         implicitWidth: 240
-        implicitHeight: 74
+        implicitHeight: powerCard.implicitHeight
         visible: root.powerMenuOpen
         color: "transparent"
 
         Rectangle {
+            id: powerCard
             anchors.fill: parent
             radius: 12
             color: "#cc060608"
             border.width: 1
             border.color: "#2e2e34"
+            implicitHeight: powerCol.implicitHeight + 20
 
             Column {
-                anchors.fill: parent
+                id: powerCol
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
                 anchors.margins: 10
                 spacing: 6
 
@@ -752,6 +750,30 @@ ShellRoot {
                             }
                         }
                     }
+                }
+
+                Rectangle {
+                    width: parent.width
+                    height: 1
+                    color: "#2e2e34"
+                }
+
+                Text {
+                    width: parent.width
+                    elide: Text.ElideRight
+                    text: "Power: " + (root.batPowerText || "--")
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 11
+                    color: "#e0def4"
+                }
+
+                Text {
+                    width: parent.width
+                    elide: Text.ElideRight
+                    text: "dGPU:  " + root.gpuStatusText
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 11
+                    color: root.gpuActive ? "#f6c177" : "#6e6a86"
                 }
             }
         }
