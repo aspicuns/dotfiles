@@ -177,6 +177,7 @@ hl.bind(mainMod .. " + W",         hl.dsp.exec_cmd(binDir .. "/wallpaper-rofi.sh
 hl.bind(mainMod .. " + ALT + M",   hl.dsp.exec_cmd(binDir .. "/wayvibes-toggle.sh"))
 hl.bind(mainMod .. " + N",         hl.dsp.exec_cmd(binDir .. "/scratchpad.sh"))
 hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd(binDir .. "/notif-menu.sh"))
+hl.bind(mainMod .. " + SHIFT + D", hl.dsp.exec_cmd("makoctl mode -t do-not-disturb && quickshell ipc call dnd sync"))
 hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd(binDir .. "/ocr.sh"))
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd(binDir .. "/screen-record.sh"))
 hl.bind(mainMod .. " + D",         hl.dsp.exec_cmd(binDir .. "/dict-rofi.sh"))
