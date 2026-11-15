@@ -40,38 +40,28 @@ def rect(c):
     w, h = c["size"]
     return x, y, w, h, x + w / 2.0, y + h / 2.0
 
-def has_neighbor(target_dir, a, all_clients):
-    ax, ay, aw_w, ah, acx, acy = rect(a)
-    addr = a["address"]
-    for c in all_clients:
-        if c["address"] == addr:
-            continue
-        bx, by, bw, bh, bcx, bcy = rect(c)
-        overlap_y = min(ay + ah, by + bh) > max(ay, by) + 4
-        overlap_x = min(ax + aw_w, bx + bw) > max(ax, bx) + 4
-        if target_dir == "left" and overlap_y and bcx < acx - 10:
-            return True
-        if target_dir == "right" and overlap_y and bcx > acx + 10:
-            return True
-        if target_dir == "up" and overlap_x and bcy < acy - 10:
-            return True
-        if target_dir == "down" and overlap_x and bcy > acy + 10:
-            return True
-    return False
+ax, ay, aw_w, ah, acx, acy = rect(aw)
+addr = aw["address"]
+has_neighbor = False
+for c in clients:
+    if c["address"] == addr:
+        continue
+    bx, by, bw, bh, bcx, bcy = rect(c)
+    overlap_y = min(ay + ah, by + bh) > max(ay, by) + 4
+    overlap_x = min(ax + aw_w, bx + bw) > max(ax, bx) + 4
+    if dir_arg == "left" and overlap_y and bcx < acx - 10:
+        has_neighbor = True
+        break
+    if dir_arg == "right" and overlap_y and bcx > acx + 10:
+        has_neighbor = True
+        break
+    if dir_arg == "up" and overlap_x and bcy < acy - 10:
+        has_neighbor = True
+        break
+    if dir_arg == "down" and overlap_x and bcy > acy + 10:
+        has_neighbor = True
+        break
 
-if has_neighbor(dir_arg, aw, clients):
+if has_neighbor:
     hypr_eval(f"hl.dispatch(hl.dsp.window.swap({{ direction = '{dir_arg}' }}))")
-    sys.exit(0)
-
-# No neighbor in requested direction; if perpendicular neighbor exists, flip split and move if needed
-perp_dirs = ("left", "right") if dir_arg in ("up", "down") else ("up", "down")
-if any(has_neighbor(p, aw, clients) for p in perp_dirs):
-    hypr_eval("hl.dispatch(hl.dsp.layout('togglesplit'))")
-    aw2 = hypr_json("activewindow")
-    clients2 = [
-        c for c in hypr_json("clients")
-        if c.get("mapped") and not c.get("floating") and c.get("workspace", {}).get("id") == ws_id
-    ]
-    if has_neighbor(dir_arg, aw2, clients2):
-        hypr_eval(f"hl.dispatch(hl.dsp.window.swap({{ direction = '{dir_arg}' }}))")
 PY

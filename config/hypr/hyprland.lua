@@ -94,7 +94,8 @@ hl.config({
     },
 
     dwindle = {
-        preserve_split = true,
+        preserve_split         = true,
+        split_width_multiplier = 3.0,
     },
 
     master = {
