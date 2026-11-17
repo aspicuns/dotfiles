@@ -13,10 +13,12 @@ choice="$(
         printf '%s\0icon\x1f%s\n' "$(basename "$f")" "$f"
     done | rofi -dmenu -i -show-icons -p "wall" \
         -theme-str '
-            window { width: 840px; }
-            listview { columns: 2; lines: 5; spacing: 8px; }
-            element { padding: 8px 10px; spacing: 12px; }
-            element-icon { size: 64px; }
+            window { width: 920px; }
+            listview { columns: 3; lines: 2; spacing: 12px; }
+            element { padding: 8px; border-radius: 10px; children: [ element-icon ]; }
+            element selected.normal, element selected.active { border: 2px; border-color: @accent; }
+            element-icon { size: 256px; horizontal-align: 0.5; vertical-align: 0.5; }
+            element-text { enabled: false; }
         '
 )"
 
