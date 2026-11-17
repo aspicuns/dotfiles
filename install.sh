@@ -8,29 +8,45 @@ fi
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-echo "[1/5] Updating pacman & installing base tools..."
+echo "[1/6] Updating pacman & installing base tools..."
 sudo pacman -Syu --needed --noconfirm base-devel git
 
 if ! command -v paru >/dev/null 2>&1; then
-    echo "[2/5] Installing paru-bin..."
+    echo "[2/6] Installing paru-bin..."
     tmp_dir="$(mktemp -d)"
     trap 'rm -rf "$tmp_dir"' EXIT
     git clone https://aur.archlinux.org/paru-bin.git "$tmp_dir/paru-bin"
     (cd "$tmp_dir/paru-bin" && makepkg -si --noconfirm)
 else
-    echo "[2/5] paru already installed."
+    echo "[2/6] paru already installed."
 fi
 
 if [ -f "$DOTFILES_DIR/packages.txt" ]; then
-    echo "[3/5] Installing packages from packages.txt..."
+    echo "[3/6] Installing packages from packages.txt..."
     paru -S --needed --noconfirm - < "$DOTFILES_DIR/packages.txt"
 fi
 
-echo "[4/5] Linking dotfiles & fixing script permissions..."
+echo "[4/6] Linking dotfiles & fixing script permissions..."
 chmod +x "$DOTFILES_DIR/install-links.sh" "$DOTFILES_DIR"/bin/*.sh "$DOTFILES_DIR"/bin/*.py
 "$DOTFILES_DIR/install-links.sh"
 
-echo "[5/5] Enabling available system & user services..."
+echo "[5/6] Configuring udev rules, NVIDIA PM & default shell..."
+sudo mkdir -p /etc/udev/rules.d /etc/modprobe.d
+cat <<'EOF' | sudo tee /etc/udev/rules.d/99-powercap.rules >/dev/null
+SUBSYSTEM=="powercap", KERNEL=="intel-rapl*", RUN+="/usr/bin/chmod a+r /sys/%p/energy_uj"
+EOF
+cat <<'EOF' | sudo tee /etc/udev/rules.d/80-nvidia-pm.rules >/dev/null
+ACTION=="bind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x030000", TEST=="power/control", ATTR{power/control}="auto"
+ACTION=="bind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x030200", TEST=="power/control", ATTR{power/control}="auto"
+EOF
+echo 'options nvidia "NVreg_DynamicPowerManagement=0x03"' | sudo tee /etc/modprobe.d/nvidia-power.conf >/dev/null
+sudo udevadm control --reload-rules || true
+
+if [ "${SHELL:-}" != "/bin/zsh" ] && command -v zsh >/dev/null 2>&1; then
+    chsh -s /bin/zsh "$USER" || true
+fi
+
+echo "[6/6] Enabling available system & user services..."
 sys_services=(
     NetworkManager.service
     bluetooth.service

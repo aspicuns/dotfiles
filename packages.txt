@@ -51,8 +51,6 @@ lib32-nvidia-utils
 linux-firmware
 linux-lts
 linux-lts-headers
-linux-zen
-linux-zen-headers
 losslesscut-bin
 lsp-plugins-lv2
 mako
