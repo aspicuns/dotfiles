@@ -34,6 +34,10 @@ ShellRoot {
     property int wifiSignal: 0
     property bool wifiScanning: false
     property var wifiNetworks: []
+    property string wifiPassSsid: ""
+    property string wifiPassError: ""
+    property bool wifiConnecting: false
+    property bool wifiShowPass: false
     property string warpStatus: "off"
     property bool dndActive: false
     property bool dndReady: false
@@ -339,7 +343,7 @@ ShellRoot {
 
     Process {
         id: wifiListProc
-        command: ["python3", "-c", "import subprocess, json\ntry:\n    res = subprocess.run(['nmcli', '-t', '-f', 'in-use,ssid,signal,security', 'dev', 'wifi', 'list', '--rescan', 'no'], capture_output=True, text=True, timeout=4)\n    lines = res.stdout.strip().splitlines()\nexcept Exception:\n    lines = []\nnets = {}\nfor line in lines:\n    parts = line.split(':')\n    if len(parts) >= 4:\n        in_use = (parts[0].strip() == '*')\n        security = parts[-1].strip()\n        try:\n            signal = int(parts[-2].strip())\n        except ValueError:\n            signal = 0\n        ssid = ':'.join(parts[1:-2]).replace('\\\\:', ':').strip()\n        if not ssid:\n            continue\n        if ssid not in nets or in_use or signal > nets[ssid]['signal']:\n            nets[ssid] = {'active': in_use, 'ssid': ssid, 'signal': signal, 'security': security, 'secure': (len(security) > 0 and security != '--')}\nsorted_nets = sorted(nets.values(), key=lambda x: (not x['active'], -x['signal']))\nprint(json.dumps(sorted_nets))\n"]
+        command: ["python3", "-c", "import subprocess, json\nsaved = set()\ntry:\n    sres = subprocess.run(['nmcli', '-t', '-f', 'NAME,TYPE', 'connection', 'show'], capture_output=True, text=True, timeout=2)\n    for sl in sres.stdout.strip().splitlines():\n        sp = sl.rsplit(':', 1)\n        if len(sp) == 2 and sp[1].strip() == '802-11-wireless':\n            saved.add(sp[0].replace('\\\\:', ':').strip())\nexcept Exception:\n    pass\ntry:\n    res = subprocess.run(['nmcli', '-t', '-f', 'in-use,ssid,signal,security', 'dev', 'wifi', 'list', '--rescan', 'no'], capture_output=True, text=True, timeout=4)\n    lines = res.stdout.strip().splitlines()\nexcept Exception:\n    lines = []\nnets = {}\nfor line in lines:\n    parts = line.split(':')\n    if len(parts) >= 4:\n        in_use = (parts[0].strip() == '*')\n        security = parts[-1].strip()\n        try:\n            signal = int(parts[-2].strip())\n        except ValueError:\n            signal = 0\n        ssid = ':'.join(parts[1:-2]).replace('\\\\:', ':').strip()\n        if not ssid:\n            continue\n        if ssid not in nets or in_use or signal > nets[ssid]['signal']:\n            nets[ssid] = {'active': in_use, 'ssid': ssid, 'signal': signal, 'security': security, 'secure': (len(security) > 0 and security != '--'), 'saved': (ssid in saved)}\nsorted_nets = sorted(nets.values(), key=lambda x: (not x['active'], -x['signal']))\nprint(json.dumps(sorted_nets))\n"]
         stdout: SplitParser {
             onRead: data => {
                 try {
@@ -348,6 +352,22 @@ ShellRoot {
                     root.wifiNetworks = []
                 }
                 root.wifiScanning = false
+            }
+        }
+    }
+
+    Process {
+        id: wifiConnectProc
+        onExited: (code, status) => {
+            root.wifiConnecting = false
+            if (code === 0) {
+                root.wifiPassSsid = ""
+                root.wifiPassError = ""
+                wifiPassInput.text = ""
+                wifiProc.running = true
+                wifiListProc.running = true
+            } else {
+                root.wifiPassError = "Connection failed"
             }
         }
     }
@@ -1323,12 +1343,166 @@ ShellRoot {
                                 id: netMouse
                                 anchors.fill: parent
                                 hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    actionProc.command = ["nmcli", "dev", "wifi", "connect", netRow.modelData.ssid]
-                                    actionProc.running = true
+                                onClicked: mouse => {
+                                    if (netRow.modelData.secure && (!netRow.modelData.saved || mouse.button === Qt.RightButton)) {
+                                        root.wifiPassSsid = netRow.modelData.ssid
+                                        root.wifiPassError = ""
+                                        wifiPassInput.text = ""
+                                        wifiPassInput.forceActiveFocus()
+                                    } else {
+                                        root.wifiPassSsid = ""
+                                        root.wifiPassError = ""
+                                        actionProc.command = ["nmcli", "dev", "wifi", "connect", netRow.modelData.ssid]
+                                        actionProc.running = true
+                                    }
                                 }
                             }
+                        }
+                    }
+                }
+
+                // Inline Wi-Fi password input
+                Rectangle {
+                    id: wifiPassBox
+                    width: parent.width
+                    visible: root.wifiEnabled && root.wifiPassSsid !== ""
+                    implicitHeight: wifiPassCol.implicitHeight + 14
+                    radius: 8
+                    color: "#16161bcc"
+                    border.width: 1
+                    border.color: "#f6c177"
+
+                    function submitPassword() {
+                        if (root.wifiConnecting || wifiPassInput.text.length === 0) return
+                        root.wifiConnecting = true
+                        root.wifiPassError = ""
+                        wifiConnectProc.command = ["nmcli", "dev", "wifi", "connect", root.wifiPassSsid, "password", wifiPassInput.text]
+                        wifiConnectProc.running = true
+                    }
+
+                    Column {
+                        id: wifiPassCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 7
+                        spacing: 6
+
+                        Row {
+                            width: parent.width
+                            Text {
+                                width: parent.width - 18
+                                elide: Text.ElideRight
+                                text: "Password: " + root.wifiPassSsid
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 10
+                                font.bold: true
+                                color: "#f6c177"
+                            }
+                            Text {
+                                text: "×"
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 12
+                                color: "#6e6a86"
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.wifiPassSsid = ""
+                                        root.wifiPassError = ""
+                                        wifiPassInput.text = ""
+                                    }
+                                }
+                            }
+                        }
+
+                        Row {
+                            width: parent.width
+                            spacing: 6
+
+                            Rectangle {
+                                width: parent.width - connectBtn.width - 6
+                                height: 26
+                                radius: 6
+                                color: "#060608cc"
+                                border.width: 1
+                                border.color: wifiPassInput.activeFocus ? "#f6c177" : "#2e2e34"
+
+                                TextInput {
+                                    id: wifiPassInput
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 7
+                                    anchors.right: eyeBtn.left
+                                    anchors.rightMargin: 4
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: "#e0def4"
+                                    selectionColor: "#f6c177"
+                                    selectedTextColor: "#060608"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 11
+                                    echoMode: root.wifiShowPass ? TextInput.Normal : TextInput.Password
+                                    selectByMouse: true
+                                    clip: true
+                                    Keys.onReturnPressed: wifiPassBox.submitPassword()
+                                    Keys.onEnterPressed: wifiPassBox.submitPassword()
+                                    Keys.onEscapePressed: {
+                                        root.wifiPassSsid = ""
+                                        root.wifiPassError = ""
+                                        wifiPassInput.text = ""
+                                    }
+                                }
+
+                                Text {
+                                    id: eyeBtn
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 6
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: root.wifiShowPass ? "󰈉" : "󰈈"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 12
+                                    color: "#6e6a86"
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.wifiShowPass = !root.wifiShowPass
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                id: connectBtn
+                                width: 58
+                                height: 26
+                                radius: 6
+                                color: connectMouse.containsMouse ? "#f6c177" : "#2e2e34"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: root.wifiConnecting ? "..." : "Join"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                    color: connectMouse.containsMouse ? "#060608" : "#e0def4"
+                                }
+
+                                MouseArea {
+                                    id: connectMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: wifiPassBox.submitPassword()
+                                }
+                            }
+                        }
+
+                        Text {
+                            visible: root.wifiPassError !== ""
+                            text: root.wifiPassError
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 10
+                            color: "#eb6f92"
                         }
                     }
                 }
@@ -1801,6 +1975,9 @@ ShellRoot {
             root.powerMenuOpen = false
             root.clockMenuOpen = false
             root.wifiMenuOpen = false
+            root.wifiPassSsid = ""
+            root.wifiPassError = ""
+            wifiPassInput.text = ""
             root.btMenuOpen = false
             root.audioMenuOpen = false
         }
