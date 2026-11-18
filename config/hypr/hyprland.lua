@@ -51,10 +51,6 @@ hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
-local p = io.popen("readlink -f /dev/dri/by-path/pci-0000:00:02.0-card 2>/dev/null")
-local igpu = p and p:read("*l")
-if p then p:close() end
-if igpu and igpu ~= "" then hl.env("AQ_DRM_DEVICES", igpu) end
 
 -----------------------
 ---- LOOK AND FEEL ----
