@@ -35,11 +35,7 @@ sudo mkdir -p /etc/udev/rules.d /etc/modprobe.d
 cat <<'EOF' | sudo tee /etc/udev/rules.d/99-powercap.rules >/dev/null
 SUBSYSTEM=="powercap", KERNEL=="intel-rapl*", RUN+="/usr/bin/chmod a+r /sys/%p/energy_uj"
 EOF
-cat <<'EOF' | sudo tee /etc/udev/rules.d/80-nvidia-pm.rules >/dev/null
-ACTION=="bind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x030000", TEST=="power/control", ATTR{power/control}="auto"
-ACTION=="bind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x030200", TEST=="power/control", ATTR{power/control}="auto"
-EOF
-echo 'options nvidia "NVreg_DynamicPowerManagement=0x03"' | sudo tee /etc/modprobe.d/nvidia-power.conf >/dev/null
+echo 'options nvidia "NVreg_DynamicPowerManagement=0x02"' | sudo tee /etc/modprobe.d/nvidia-power.conf >/dev/null
 sudo udevadm control --reload-rules || true
 
 if [ "${SHELL:-}" != "/bin/zsh" ] && command -v zsh >/dev/null 2>&1; then
