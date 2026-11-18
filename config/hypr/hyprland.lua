@@ -55,7 +55,6 @@ local p = io.popen("readlink -f /dev/dri/by-path/pci-0000:00:02.0-card 2>/dev/nu
 local igpu = p and p:read("*l")
 if p then p:close() end
 if igpu and igpu ~= "" then hl.env("AQ_DRM_DEVICES", igpu) end
-hl.env("__EGL_VENDOR_LIBRARY_FILENAMES", "/usr/share/glvnd/egl_vendor.d/50_mesa.json")
 
 -----------------------
 ---- LOOK AND FEEL ----
